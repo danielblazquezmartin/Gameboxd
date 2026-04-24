@@ -1,0 +1,23 @@
+services:
+  python-api:
+    build: ./python
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./python:/app
+
+  backend-node:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - credenciales.env  
+    depends_on:
+      - python-api
+
+  frontend-next:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend-node
