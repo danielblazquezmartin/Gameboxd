@@ -5,13 +5,18 @@ services:
       - "8000:8000"
     volumes:
       - ./python:/app
+      # Evita que el volumen local sobrescriba las librerías instaladas en el contenedor
+      - /app/__pycache__ 
+    env_file:
+      - ./python/credenciales.env 
+    restart: always
 
   backend-node:
     build: ./backend
     ports:
       - "4000:4000"
     env_file:
-      - credenciales.env  
+      - ./python/credenciales.env 
     depends_on:
       - python-api
 
@@ -19,5 +24,7 @@ services:
     build: ./frontend
     ports:
       - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000 # Para que el navegador sepa a dónde llamar
     depends_on:
       - backend-node
