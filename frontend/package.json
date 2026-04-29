@@ -10,18 +10,20 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",
+    "autoprefixer": "^10.5.0",
     "next": "16.2.4",
+    "postcss": "^8.5.12",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.2.4",
     "@types/node": "^20.19.39",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.2.4",
     "typescript": "^5"
   }
 }

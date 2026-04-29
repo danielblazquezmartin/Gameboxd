@@ -1,7 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
-
+// Importamos el CSS desde la carpeta visuales
+import "./visuales/paginaPrin.css";
+import "./globals.css";
 export default function Home() {
   // --- ESTADOS DE SESIÓN ---
   const [user, setUser] = useState<any>(null);
@@ -13,7 +15,7 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
 
-  // --- ESTADOS DE JUEGOS (Tipados como arrays para evitar errores de TS) ---
+  // --- ESTADOS DE JUEGOS ---
   const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<any[]>([]);
   const [miColeccion, setMiColeccion] = useState<any[]>([]);
@@ -55,11 +57,9 @@ export default function Home() {
     if (!busqueda) return;
     setBuscandoGames(true);
     try {
-      // Llamada al puerto 4000 (Node.js)
       const res = await fetch(`http://localhost:4000/api/buscar/${busqueda}`);
       const data = await res.json();
       
-      // Validamos que la data sea un array antes de guardar
       if (Array.isArray(data)) {
         setResultados(data);
       } else {
@@ -110,7 +110,6 @@ export default function Home() {
 
       <main className="flex flex-col items-center justify-center mt-10">
         {!user ? (
-          /* FORMULARIO DE ACCESO */
           <div className="w-full max-w-[400px] bg-zinc-900/50 border border-white/10 backdrop-blur-2xl p-8 rounded-[2.5rem] shadow-2xl">
             <div className="text-center mb-10">
               <h1 className="text-3xl font-extrabold">{isLogin ? "Bienvenido" : "Crea tu cuenta"}</h1>
@@ -151,19 +150,17 @@ export default function Home() {
             </div>
           </div>
         ) : (
-          /* DASHBOARD PRINCIPAL */
           <div className="w-full max-w-6xl">
             <header className="mb-12 text-center">
               <h2 className="text-4xl font-black">Hola, <span className="text-green-500">{user.username}</span></h2>
               <p className="text-zinc-500">Gestiona tu biblioteca personal en MySQL</p>
             </header>
 
-            {/* BUSCADOR */}
             <section className="mb-12">
               <div className="flex gap-4 max-w-2xl mx-auto bg-zinc-900 p-2 rounded-3xl border border-white/5">
                 <input 
                   type="text" 
-                  placeholder="Busca un juego para añadir..." 
+                  placeholder="Busca un juego..." 
                   className="flex-1 bg-transparent px-4 outline-none text-white"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
@@ -177,9 +174,8 @@ export default function Home() {
                 </button>
               </div>
 
-              {/* RESULTADOS CON PROTECCIÓN ISARRAY */}
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 mt-12">
-                {Array.isArray(resultados) && resultados.map((juego: any) => (
+                {resultados.map((juego: any) => (
                   <div key={juego.id} className="group relative bg-zinc-900 rounded-2xl overflow-hidden border border-white/5 hover:border-green-500/50 transition-all">
                     <img 
                       src={juego.cover?.url?.replace('t_thumb', 't_cover_big') || 'https://via.placeholder.com/300x400'} 
@@ -202,29 +198,24 @@ export default function Home() {
 
             <hr className="border-white/5 mb-12" />
 
-            {/* BIBLIOTECA (XAMPP) */}
             <section className="pb-20">
               <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
                 <span className="w-2 h-8 bg-green-500 rounded-full"></span>
                 Tu Biblioteca Local
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                {Array.isArray(miColeccion) && miColeccion.length > 0 ? (
-                  miColeccion.map((item: any) => (
-                    <div key={item.id} className="bg-zinc-900 rounded-2xl overflow-hidden border border-white/5">
-                      <img 
-                        src={item.cover_url || 'https://via.placeholder.com/150'} 
-                        alt={item.titulo} 
-                        className="w-full h-48 object-cover opacity-80" 
-                      />
-                      <div className="p-3">
-                        <p className="text-xs font-bold text-green-500 truncate">{item.titulo}</p>
-                      </div>
+                {miColeccion.map((item: any) => (
+                  <div key={item.id} className="bg-zinc-900 rounded-2xl overflow-hidden border border-white/5">
+                    <img 
+                      src={item.cover_url || 'https://via.placeholder.com/150'} 
+                      alt={item.titulo} 
+                      className="w-full h-48 object-cover opacity-80" 
+                    />
+                    <div className="p-3">
+                      <p className="text-xs font-bold text-green-500 truncate">{item.titulo}</p>
                     </div>
-                  ))
-                ) : (
-                  <p className="text-zinc-600 col-span-full text-center py-10">Biblioteca vacía.</p>
-                )}
+                  </div>
+                ))}
               </div>
             </section>
           </div>
