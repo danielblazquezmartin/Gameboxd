@@ -2,79 +2,105 @@
 import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 
-/**
- * HOME COMPONENT - Gameboxd
- * Gestión central de la experiencia de usuario: 
- * Implementa un sistema de autenticación híbrido (Login/Registro) y 
- * la visualización de la biblioteca una vez autenticado.
- */
 export default function Home() {
-  // --- GESTIÓN DE ESTADO GLOBAL Y UI ---
-  // isLogin: Determina el modo del formulario para optimizar la UX sin cambiar de ruta.
-  const [isLogin, setIsLogin] = useState(true); 
+  // --- ESTADOS DE SESIÓN ---
   const [user, setUser] = useState<any>(null);
+  const [isLogin, setIsLogin] = useState(true);
   const [cargando, setCargando] = useState(false);
 
-  // --- CAPA DE DATOS DEL FORMULARIO ---
-  // Controlamos los inputs de forma local para un envío eficiente al backend.
+  // --- ESTADOS DEL FORMULARIO AUTH ---
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
 
-  /**
-   * PERSISTENCIA DE SESIÓN:
-   * Al montar el componente, recuperamos el JWT o datos de usuario del localStorage.
-   * Evita que el usuario tenga que re-autenticarse tras un refresh del navegador.
-   */
+  // --- ESTADOS DE JUEGOS (Tipados como arrays para evitar errores de TS) ---
+  const [busqueda, setBusqueda] = useState("");
+  const [resultados, setResultados] = useState<any[]>([]);
+  const [miColeccion, setMiColeccion] = useState<any[]>([]);
+  const [buscandoGames, setBuscandoGames] = useState(false);
+
   useEffect(() => {
     const saved = localStorage.getItem("user");
     if (saved) {
-      try {
-        setUser(JSON.parse(saved));
-      } catch (e) {
-        console.error("Error en hidratación de sesión: Datos corruptos en localStorage");
-      }
+      const parsedUser = JSON.parse(saved);
+      setUser(parsedUser);
+      cargarColeccion(parsedUser.id);
     }
   }, []);
 
-  /**
-   * MÉTODO: ejecutarAuth
-   * Orquestador de peticiones al Microservicio de Auth (FastAPI).
-   * Maneja tanto el flujo de 'Sign In' como el de 'Sign Up' automático.
-   */
+  // --- FUNCIONES DE LÓGICA ---
+
   const ejecutarAuth = async () => {
     setCargando(true);
     try {
-      // Endpoint unificado en puerto 8000 (Mapeado vía Docker)
       const res = await fetch("http://localhost:8000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, username }),
       });
-
       const data = await res.json();
-
-      // VALIDACIÓN DE RESPUESTA:
-      // Si el status no es 2xx, extraemos el 'detail' personalizado del backend (FastAPI)
-      if (!res.ok) {
-        throw new Error(data.detail || "Error en el pipeline de autenticación");
-      }
-
-      // ÉXITO: Sincronizamos estado local y almacenamiento persistente
-      if (data.user) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-        setUser(data.user);
-        
-        // Hard Refresh para asegurar que todos los componentes (Navbar, etc.) 
-        // lean el nuevo estado del localStorage de forma limpia.
-        window.location.reload(); 
-      }
+      if (!res.ok) throw new Error(data.detail || "Error de autenticación");
+      
+      localStorage.setItem("user", JSON.stringify(data.user));
+      setUser(data.user);
+      window.location.reload();
     } catch (e: any) {
-      // Captura de errores tanto de red (CORS, Connection Refused) como de lógica (Pass corta)
-      console.error("Auth Failure:", e);
-      alert("Error de validación: " + e.message); 
+      alert(e.message);
     } finally {
       setCargando(false);
+    }
+  };
+
+  const buscarJuegos = async () => {
+    if (!busqueda) return;
+    setBuscandoGames(true);
+    try {
+      // Llamada al puerto 4000 (Node.js)
+      const res = await fetch(`http://localhost:4000/api/buscar/${busqueda}`);
+      const data = await res.json();
+      
+      // Validamos que la data sea un array antes de guardar
+      if (Array.isArray(data)) {
+        setResultados(data);
+      } else {
+        setResultados([]);
+      }
+    } catch (e) {
+      console.error("Error buscando juegos", e);
+      setResultados([]);
+    } finally {
+      setBuscandoGames(false);
+    }
+  };
+
+  const guardarJuego = async (juego: any) => {
+    try {
+      const res = await fetch("http://localhost:4000/api/favoritos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          usuario_id: user.id, 
+          titulo: juego.name,
+          igdb_id: juego.id,
+          cover_url: juego.cover?.url?.replace('t_thumb', 't_cover_big')
+        }),
+      });
+      if (res.ok) {
+        alert("¡Juego añadido a tu colección local!");
+        cargarColeccion(user.id);
+      }
+    } catch (e) {
+      alert("Error al guardar");
+    }
+  };
+
+  const cargarColeccion = async (userId: number) => {
+    try {
+      const res = await fetch(`http://localhost:4000/api/favoritos/${userId}`);
+      const data = await res.json();
+      setMiColeccion(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.error("Error cargando colección");
     }
   };
 
@@ -82,88 +108,125 @@ export default function Home() {
     <div className="min-h-screen bg-black text-white p-6 md:p-10 selection:bg-green-500/30">
       <Navbar />
 
-      {/* CONTENEDOR PRINCIPAL:
-          Implementa animaciones de entrada 'framer-motion-like' usando Tailwind puro.
-      */}
-      <main className="flex flex-col items-center justify-center mt-10 md:mt-20 animate-in fade-in zoom-in duration-500">
+      <main className="flex flex-col items-center justify-center mt-10">
         {!user ? (
-          /* CARD DE AUTENTICACIÓN (Glassmorphism Design):
-             Estructura visual basada en capas: fondo translúcido + desenfoque (backdrop-blur).
-          */
-          <div className="w-full max-w-[400px] bg-zinc-900/50 border border-white/10 backdrop-blur-2xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
-            
-            {/* HEADLINE: Cambia dinámicamente según el modo (isLogin) */}
+          /* FORMULARIO DE ACCESO */
+          <div className="w-full max-w-[400px] bg-zinc-900/50 border border-white/10 backdrop-blur-2xl p-8 rounded-[2.5rem] shadow-2xl">
             <div className="text-center mb-10">
-              <div className="inline-block bg-green-500/10 text-green-500 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">
-                {isLogin ? "Acceso Clientes" : "Nueva Cuenta"}
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight">
-                {isLogin ? "Te echábamos de menos" : "Empieza tu colección"}
-              </h1>
+              <h1 className="text-3xl font-extrabold">{isLogin ? "Bienvenido" : "Crea tu cuenta"}</h1>
             </div>
-
-            {/* INPUT STACK: Altamente visual, con transiciones en el foco (ring-2) */}
             <div className="space-y-4">
               {!isLogin && (
-                <div className="relative group">
-                  <input 
-                    type="text" 
-                    placeholder="Nombre de usuario" 
-                    className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40 transition-all placeholder:text-zinc-600 text-sm"
-                    onChange={(e) => setUsername(e.target.value)}
-                  />
-                </div>
+                <input 
+                  type="text" 
+                  placeholder="Username" 
+                  className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40" 
+                  onChange={(e) => setUsername(e.target.value)} 
+                />
               )}
-              
               <input 
                 type="email" 
                 placeholder="Email" 
-                className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40 transition-all placeholder:text-zinc-600 text-sm"
-                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40" 
+                onChange={(e) => setEmail(e.target.value)} 
               />
-              
               <input 
                 type="password" 
                 placeholder="Contraseña" 
-                className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40 transition-all placeholder:text-zinc-600 text-sm"
-                onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && ejecutarAuth()}
+                className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40" 
+                onChange={(e) => setPassword(e.target.value)} 
               />
-
-              {/* CTA (Call to Action): 
-                  Feedback visual mediante estados de 'disabled' y un 'Spinner' SVG para mejorar la percepción de rendimiento.
-              */}
               <button 
-                onClick={ejecutarAuth}
-                disabled={cargando}
-                className="w-full bg-green-500 hover:bg-green-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-black font-bold py-4 rounded-2xl shadow-xl shadow-green-500/10 transition-all transform active:scale-95 mt-6 flex justify-center items-center"
+                onClick={ejecutarAuth} 
+                className="w-full bg-green-500 text-black font-bold py-4 rounded-2xl hover:bg-green-400 transition-all"
               >
-                {cargando ? (
-                  <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin"></div>
-                ) : (
-                  isLogin ? "Iniciar Sesión" : "Crear mi cuenta"
-                )}
+                {cargando ? "Cargando..." : isLogin ? "Entrar" : "Registrar"}
               </button>
-            </div>
-
-            {/* FOOTER TOGGLE: Permite el cambio de contexto rápido sin recarga de página */}
-            <div className="mt-10 pt-6 border-t border-white/5">
               <button 
-                onClick={() => setIsLogin(!isLogin)}
-                className="w-full text-zinc-500 text-sm hover:text-white transition-colors"
+                onClick={() => setIsLogin(!isLogin)} 
+                className="w-full text-zinc-500 text-sm mt-4"
               >
-                {isLogin ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
-                <span className="text-green-500 font-bold">{isLogin ? "Regístrate" : "Entra aquí"}</span>
+                {isLogin ? "¿No tienes cuenta? Regístrate" : "¿Ya tienes cuenta? Logueate"}
               </button>
             </div>
           </div>
         ) : (
-          /* VISTA POST-AUTH:
-             Renderiza el Dashboard una vez que el objeto 'user' es válido.
-          */
-          <div className="text-center">
-            <h2 className="text-5xl font-black mb-4">Bienvenido, <span className="text-green-500">Gamer.</span></h2>
-            <p className="text-zinc-400 text-lg">Tu biblioteca centralizada de videojuegos está lista.</p>
+          /* DASHBOARD PRINCIPAL */
+          <div className="w-full max-w-6xl">
+            <header className="mb-12 text-center">
+              <h2 className="text-4xl font-black">Hola, <span className="text-green-500">{user.username}</span></h2>
+              <p className="text-zinc-500">Gestiona tu biblioteca personal en MySQL</p>
+            </header>
+
+            {/* BUSCADOR */}
+            <section className="mb-12">
+              <div className="flex gap-4 max-w-2xl mx-auto bg-zinc-900 p-2 rounded-3xl border border-white/5">
+                <input 
+                  type="text" 
+                  placeholder="Busca un juego para añadir..." 
+                  className="flex-1 bg-transparent px-4 outline-none text-white"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && buscarJuegos()}
+                />
+                <button 
+                  onClick={buscarJuegos} 
+                  className="bg-green-500 text-black px-8 py-3 rounded-2xl font-bold hover:bg-green-400"
+                >
+                  {buscandoGames ? "..." : "Buscar"}
+                </button>
+              </div>
+
+              {/* RESULTADOS CON PROTECCIÓN ISARRAY */}
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 mt-12">
+                {Array.isArray(resultados) && resultados.map((juego: any) => (
+                  <div key={juego.id} className="group relative bg-zinc-900 rounded-2xl overflow-hidden border border-white/5 hover:border-green-500/50 transition-all">
+                    <img 
+                      src={juego.cover?.url?.replace('t_thumb', 't_cover_big') || 'https://via.placeholder.com/300x400'} 
+                      alt={juego.name} 
+                      className="w-full h-56 object-cover" 
+                    />
+                    <div className="p-3">
+                      <p className="text-xs font-bold truncate">{juego.name}</p>
+                      <button 
+                        onClick={() => guardarJuego(juego)}
+                        className="mt-2 w-full text-[10px] bg-white/10 hover:bg-green-500 hover:text-black py-2 rounded-lg transition-colors font-bold"
+                      >
+                        + AÑADIR
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <hr className="border-white/5 mb-12" />
+
+            {/* BIBLIOTECA (XAMPP) */}
+            <section className="pb-20">
+              <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
+                <span className="w-2 h-8 bg-green-500 rounded-full"></span>
+                Tu Biblioteca Local
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                {Array.isArray(miColeccion) && miColeccion.length > 0 ? (
+                  miColeccion.map((item: any) => (
+                    <div key={item.id} className="bg-zinc-900 rounded-2xl overflow-hidden border border-white/5">
+                      <img 
+                        src={item.cover_url || 'https://via.placeholder.com/150'} 
+                        alt={item.titulo} 
+                        className="w-full h-48 object-cover opacity-80" 
+                      />
+                      <div className="p-3">
+                        <p className="text-xs font-bold text-green-500 truncate">{item.titulo}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-zinc-600 col-span-full text-center py-10">Biblioteca vacía.</p>
+                )}
+              </div>
+            </section>
           </div>
         )}
       </main>

@@ -1,43 +1,76 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
-const { createClient } = require('@supabase/supabase-js');
+const mysql = require('mysql2/promise');
 require('dotenv').config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Conexión a Supabase
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
+const dbConfig = {
+    host: 'host.docker.internal',
+    user: 'root',
+    password: '', 
+    database: 'gameboxd',
+    port: 3306
+};
 
-// RUTA 1: Buscar juegos (llama a Python -> IGDB)
+// RUTA: Buscar juegos (Proxy a Python)
 app.get('/api/buscar/:nombre', async (req, res) => {
     try {
         const { nombre } = req.params;
-        const response = await axios.get(`http://python-api:8000/search/${nombre}`);
+        const response = await axios.get(`http://python-api:8000/api/games/search?q=${nombre}`);
         res.json(response.data);
     } catch (e) {
-        res.status(500).json({ error: "Error buscando en IGDB" });
+        res.status(500).json({ error: "Error de conexión con el servicio de búsqueda" });
     }
 });
 
-// RUTA 2: Guardar en Favoritos (va a Supabase)
+// RUTA: Guardar en la tabla 'juegos'
 app.post('/api/favoritos', async (req, res) => {
-    const { name, rating, image_url } = req.body;
-    const { data, error } = await supabase
-        .from('games')
-        .insert([{ name, rating, image_url }]);
-    
-    if (error) return res.status(500).json(error);
-    res.json({ mensaje: "¡Guardado en la nube!" });
+    const { titulo, igdb_id, cover_url, usuario_id, puntuacion, resena } = req.body;
+    let connection;
+
+    try {
+        connection = await mysql.createConnection(dbConfig);
+       // Usamos ON DUPLICATE KEY UPDATE para actualizar puntuación y reseña si el juego ya existe
+        const sql = `
+            INSERT INTO juegos (igdb_id, titulo, cover_url, usuario_id, puntuacion, resena) 
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE 
+                puntuacion = VALUES(puntuacion),
+                resena = VALUES(resena)
+        `;
+        const [result] = await connection.execute(sql, [
+            igdb_id, titulo, cover_url, usuario_id, puntuacion || null, resena || null
+        ]);
+        
+        res.json({ mensaje: "Actualizado en tu biblioteca", id: result.insertId });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Error al guardar en MySQL" });
+    } finally {
+        if (connection) await connection.end();
+    }
 });
 
-// RUTA 3: Ver mis favoritos (trae de Supabase)
-app.get('/api/favoritos', async (req, res) => {
-    const { data, error } = await supabase.from('games').select('*');
-    if (error) return res.status(500).json(error);
-    res.json(data);
+// RUTA: Obtener biblioteca de un usuario
+app.get('/api/favoritos/:usuario_id', async (req, res) => {
+    const { usuario_id } = req.params;
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        const [rows] = await connection.execute(
+            'SELECT * FROM juegos WHERE usuario_id = ? ORDER BY fecha_agregado DESC', 
+            [usuario_id]
+        );
+        res.json(rows);
+    } catch (error) {
+        res.status(500).json({ error: "Error al leer biblioteca" });
+    } finally {
+        if (connection) await connection.end();
+    }
 });
 
-app.listen(4000, () => console.log("Backend conectado a Supabase y listo"));
+app.listen(4000, () => console.log(" Node Server en puerto 4000"));

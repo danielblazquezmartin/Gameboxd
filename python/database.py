@@ -1,10 +1,27 @@
-from supabase import create_client, Client
+import mysql.connector
+from mysql.connector import Error
 
-# --- CONFIGURACIÓN DE SUPABASE ---
-# Estas credenciales permiten que el backend se comunique con tu base de datos.
-# Nota: En un entorno real, estas keys deberían ir en un archivo .env por seguridad.
-URL = "https://zezrhdblmwtlmhanodfy.supabase.co"
-KEY = "sb_publishable_Qk4xQRdWd78W-yg3jwrG1w_xDmen1Da"
-
-# Inicialización del cliente global que usarán los demás archivos
-supabase: Client = create_client(URL, KEY)
+def get_db_connection():
+    """
+    Conexión optimizada para XAMPP.
+    host.docker.internal apunta a tu Windows desde el contenedor.
+    """
+    try:
+        connection = mysql.connector.connect(
+            host='host.docker.internal', 
+            user='root',           # Usuario por defecto de XAMPP
+            password='',           # Contraseña por defecto de XAMPP (vacía)
+            database='gameboxd',   # Nombre de tu base de datos
+            port=3306              # El puerto por defecto de MySQL en XAMPP
+        )
+        return connection
+    except Error as e:
+        print(f"ERROR DB: No se pudo conectar a MySQL -> {e}")
+        return None
+def close_db_connection(connection):
+    """
+    Cierra la conexión a la base de datos.
+    """
+    if connection and connection.is_connected():
+        connection.close()
+            

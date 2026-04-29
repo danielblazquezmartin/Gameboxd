@@ -1,5 +1,7 @@
 fastapi
 uvicorn
+mysql-connector-python
+passlib[bcrypt]
+bcrypt==4.0.1
 requests
-supabase
 python-dotenv
