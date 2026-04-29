@@ -1,0 +1,226 @@
+.listas-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+
+.listas-modal {
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.5rem;
+  width: 100%;
+  max-width: 360px;
+  overflow: hidden;
+}
+
+/* ── Cabecera ── */
+.listas-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.listas-cover {
+  width: 2.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+}
+
+.listas-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.listas-label {
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #71717a;
+  font-weight: 700;
+}
+
+.listas-game-name {
+  font-weight: 900;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listas-close {
+  color: #71717a;
+  font-size: 1.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s;
+  line-height: 1;
+}
+.listas-close:hover { color: #ffffff; }
+
+/* ── Lista de listas ── */
+.listas-scroll {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.listas-empty {
+  color: #71717a;
+  font-size: 0.875rem;
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.listas-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #ffffff;
+  text-align: left;
+  transition: background 0.15s;
+}
+.listas-row:hover { background: rgba(255, 255, 255, 0.05); }
+.listas-row:disabled { opacity: 0.6; cursor: default; }
+
+.listas-checkbox {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.375rem;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.listas-checkbox--on {
+  background: #22c55e;
+  border-color: #22c55e;
+}
+
+.listas-check {
+  color: #000000;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.listas-nombre {
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listas-count {
+  font-size: 0.6875rem;
+  color: #71717a;
+  flex-shrink: 0;
+}
+
+/* ── Pie: nueva lista ── */
+.listas-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1rem;
+}
+
+.listas-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.listas-input {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  outline: none;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+.listas-input:focus {
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+}
+
+.listas-create-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.listas-btn-crear {
+  flex: 1;
+  background: #22c55e;
+  color: #000000;
+  font-weight: 700;
+  padding: 0.5rem 0;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.listas-btn-crear:hover { background: #4ade80; }
+.listas-btn-crear:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.listas-btn-cancelar {
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.listas-btn-cancelar:hover { background: rgba(255, 255, 255, 0.2); }
+
+.listas-btn-confirmar {
+  width: 100%;
+  background: #22c55e;
+  color: #000000;
+  font-weight: 700;
+  padding: 0.6rem 0;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+  margin-bottom: 0.75rem;
+}
+.listas-btn-confirmar:hover { background: #4ade80; }
+
+.listas-nueva {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #71717a;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  transition: color 0.15s;
+}
+.listas-nueva:hover { color: #22c55e; }

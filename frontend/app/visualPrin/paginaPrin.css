@@ -1,0 +1,163 @@
+@import "tailwindcss" reference;
+
+/* Configuración de scroll suave y fondo general */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #000000;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Contenedor Principal */
+.main-container {
+  min-height: 100vh;
+  padding: 2.5rem;
+  background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.05), transparent),
+              radial-gradient(circle at bottom left, rgba(22, 163, 74, 0.05), transparent);
+}
+
+/* Encabezados */
+h1, h2, h3 {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.text-green-500 {
+  color: #22c55e;
+  text-shadow: 0 0 15px rgba(34, 197, 94, 0.4);
+}
+
+/* Buscador Estilo Glassmorphism */
+.search-container {
+  background: rgba(24, 24, 27, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 1.5rem;
+  padding: 0.5rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.search-container:focus-within {
+  border-color: #22c55e;
+  box-shadow: 0 0 25px rgba(34, 197, 94, 0.15);
+  transform: translateY(-2px);
+}
+
+.search-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+}
+
+.search-input::placeholder {
+  color: #71717a;
+}
+
+/* Tarjetas de Juegos (Grid) */
+.game-card {
+  background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+
+.game-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  border-color: rgba(34, 197, 94, 0.4);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(34, 197, 94, 0.1);
+}
+
+/* Imágenes de los juegos */
+.game-img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.game-card:hover .game-img {
+  transform: scale(1.1);
+}
+
+/* Overlay de información en la tarjeta */
+.game-info {
+  padding: 1.25rem;
+  background: linear-gradient(to top, #18181b 80%, transparent);
+}
+
+.game-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f4f4f5;
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Botón Añadir Juego */
+.add-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  width: 100%;
+  padding: 0.6rem;
+  font-weight: 800;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.2s ease;
+}
+
+.add-btn:hover {
+  background: #22c55e;
+  color: #000000;
+  box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+  border-color: #22c55e;
+}
+
+/* Sección Twitch (Populares) */
+.twitch-section {
+  background: rgba(24, 24, 27, 0.4);
+  border-radius: 2rem;
+  padding: 2rem;
+  border: 1px solid rgba(168, 85, 247, 0.1); /* Toque púrpura para Twitch */
+}
+
+.twitch-badge {
+  background: #a855f7;
+  color: #ffffff;
+  font-weight: 900;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: 0.7rem;
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
+}
+
+/* Scrollbar Personalizado */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #22c55e;
+}
