@@ -221,7 +221,6 @@
   font-weight: 300;
 }
 
-/* Tab count badge */
 .tab-count {
   display: inline-flex;
   align-items: center;
@@ -351,7 +350,6 @@
   pointer-events: none;
 }
 
-/* Interactive stars in modals */
 .star-editor {
   display: flex;
   gap: 0.3rem;
@@ -420,10 +418,6 @@
   background: #27272a;
   border-radius: 2px 2px 0 0;
   transition: height 0.4s ease, background 0.2s;
-}
-
-.histogram-bar.highlighted {
-  background: #22c55e;
 }
 
 .histogram-tooltip {
@@ -504,7 +498,6 @@
   align-items: flex-start;
 }
 
-/* Tab dot indicator when filter active */
 .tab-filter-dot {
   display: inline-block;
   width: 6px;
@@ -515,7 +508,6 @@
   vertical-align: middle;
 }
 
-/* Diary filter badge */
 .diary-filter-badge {
   display: flex;
   align-items: center;
@@ -630,34 +622,11 @@
   color: #ef4444;
 }
 
-/* Edit review modal specific */
 .edit-review-game {
   font-size: 0.85rem;
   color: #71717a;
   margin: -0.75rem 0 1rem;
   font-style: italic;
-}
-
-.star-editor {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.star-edit {
-  font-size: 1.75rem;
-  cursor: pointer;
-  color: #27272a;
-  transition: color 0.15s, transform 0.1s;
-  user-select: none;
-}
-
-.star-edit:hover,
-.star-edit.active {
-  color: #22c55e;
-}
-
-.star-edit:hover {
-  transform: scale(1.15);
 }
 
 .form-textarea {
@@ -749,7 +718,7 @@
   padding: 3rem 1rem;
 }
 
-/* ===== SECTION HEADER (para el botón "Editar" en favoritos) ===== */
+/* ===== SECTION HEADER ===== */
 .lb-section-header {
   display: flex;
   align-items: center;
@@ -810,7 +779,6 @@
   margin: 0;
 }
 
-/* Preview 4 slots en el picker */
 .picker-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -879,7 +847,6 @@
   letter-spacing: 0.08em;
 }
 
-/* Tabs dentro del picker */
 .picker-tabs-nav {
   display: flex;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -903,14 +870,12 @@
 .picker-tab-btn:hover { color: #a1a1aa; }
 .picker-tab-btn.active { color: #ffffff; border-bottom-color: #22c55e; }
 
-/* Cuerpo con scroll */
 .picker-body {
   overflow-y: auto;
   max-height: 280px;
   padding-right: 2px;
 }
 
-/* Grid de juegos en el picker */
 .picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
@@ -955,7 +920,6 @@
   justify-content: center;
 }
 
-/* Búsqueda */
 .picker-search-wrap {
   display: flex;
   flex-direction: column;
@@ -1006,7 +970,6 @@
   padding: 2rem 1rem;
 }
 
-/* Botón guardar en picker */
 .picker-save-btn {
   background: #22c55e;
   color: #000;
@@ -1250,7 +1213,6 @@
   margin-left: 1rem;
 }
 
-/* Lista detalle */
 .lista-detail-title {
   font-size: 1.15rem;
   font-weight: 700;

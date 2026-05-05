@@ -33,6 +33,47 @@
   opacity: 0.6;
 }
 
+/* ── PendienteCard hover hint ── */
+.pendiente-hint {
+  position: absolute;
+  bottom: 2rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #22c55e;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.pendiente-card:hover .pendiente-hint { opacity: 1; }
+
+/* ── InteractiveStars in PendienteCard ── */
+.pc-stars {
+  display: flex;
+  gap: 4px;
+  cursor: pointer;
+  width: fit-content;
+}
+.pc-star-wrap {
+  position: relative;
+  font-size: 1.8rem;
+  line-height: 1;
+  user-select: none;
+}
+.pc-star-bg { color: #3f3f46; display: block; }
+.pc-star-fg {
+  position: absolute;
+  left: 0; top: 0;
+  overflow: hidden;
+  color: #22c55e;
+  white-space: nowrap;
+  display: block;
+}
+
 .pendiente-toast {
   position: fixed;
   bottom: 1.5rem;

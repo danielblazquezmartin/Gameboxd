@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Navbar from "@/componentes/BarNav/BarNav";
+import PendienteCard from "@/componentes/pendientes/PendienteCard";
 import "./page.css";
 
 type Tab = "profile" | "diary" | "lists" | "watchlist";
@@ -9,7 +10,6 @@ type PickerTab = "resenas" | "buscar";
 
 interface JuegoFav { igdb_id: string; titulo: string; cover_url: string; }
 
-// ── Half-star display (read-only) ──────────────────────────────────────
 function HalfStarDisplay({ rating }: { rating: number }) {
   return (
     <div className="stars-display">
@@ -27,7 +27,6 @@ function HalfStarDisplay({ rating }: { rating: number }) {
   );
 }
 
-// ── Interactive half-star rating ───────────────────────────────────────
 function InteractiveStars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [hov, setHov] = useState<number | null>(null);
   const disp = hov ?? value;
@@ -61,13 +60,11 @@ export default function ProfilePage() {
   const [pendientes, setPendientes] = useState<any[]>([]);
   const [listas, setListas] = useState<any[]>([]);
 
-  // Editar perfil
   const [editMode, setEditMode] = useState(false);
   const [editUsername, setEditUsername] = useState("");
   const [fotoPreview, setFotoPreview] = useState("");
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
 
-  // Picker favoritos
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<PickerTab>("resenas");
   const [seleccionTemp, setSeleccionTemp] = useState<JuegoFav[]>([]);
@@ -76,11 +73,9 @@ export default function ProfilePage() {
   const [busquedaCargando, setBusquedaCargando] = useState(false);
   const [guardandoFavs, setGuardandoFavs] = useState(false);
 
-  // Histograma
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [filtroEstrellas, setFiltroEstrellas] = useState<number | null>(null);
 
-  // Editar/eliminar reseña
   const [editReviewOpen, setEditReviewOpen] = useState(false);
   const [editingReview, setEditingReview] = useState<any>(null);
   const [editPuntuacion, setEditPuntuacion] = useState(0);
@@ -88,10 +83,9 @@ export default function ProfilePage() {
   const [editFecha, setEditFecha] = useState("");
   const [guardandoResena, setGuardandoResena] = useState(false);
 
-  // Listas
   const [listaActiva, setListaActiva] = useState<any | null>(null);
   const [listaJuegos, setListaJuegos] = useState<any[]>([]);
-  const [listaModalOpen, setListaModalOpen] = useState(false); // crear/editar
+  const [listaModalOpen, setListaModalOpen] = useState(false);
   const [editandoLista, setEditandoLista] = useState<any | null>(null);
   const [listaNombre, setListaNombre] = useState("");
   const [listaDesc, setListaDesc] = useState("");
@@ -135,7 +129,6 @@ export default function ProfilePage() {
     if (lRes.ok) setListas(await lRes.json());
   };
 
-  // ── Editar perfil ──────────────────────────────────────────────────
   const guardarCambiosPerfil = async () => {
     if (!editUsername.trim()) { alert("El nombre no puede estar vacío"); return; }
     setGuardandoPerfil(true);
@@ -144,23 +137,32 @@ export default function ProfilePage() {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: editUsername.trim(), foto_perfil: fotoPreview }),
       });
-      if (!res.ok) throw new Error();
       const data = await res.json();
+      if (!res.ok) { alert(data.error || "Error al actualizar perfil"); return; }
       const upd = data.usuario || { ...user, username: editUsername.trim(), foto_perfil: fotoPreview };
       setUser(upd); localStorage.setItem("user", JSON.stringify(upd)); setEditMode(false);
-    } catch { alert("Error al actualizar perfil"); } finally { setGuardandoPerfil(false); }
+    } catch { alert("Error de conexión al actualizar perfil"); } finally { setGuardandoPerfil(false); }
   };
 
   const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { alert("Máximo 2 MB"); return; }
-    const reader = new FileReader();
-    reader.onload = (ev) => setFotoPreview(ev.target?.result as string);
-    reader.readAsDataURL(file);
+    if (file.size > 5 * 1024 * 1024) { alert("Máximo 5 MB"); return; }
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      const MAX = 300;
+      const ratio = Math.min(MAX / img.width, MAX / img.height, 1);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setFotoPreview(canvas.toDataURL("image/jpeg", 0.75));
+      URL.revokeObjectURL(objectUrl);
+    };
+    img.src = objectUrl;
   };
 
-  // ── Picker favoritos ───────────────────────────────────────────────
   const abrirPicker = () => {
     setSeleccionTemp(favoritosDestacados.filter(Boolean) as JuegoFav[]);
     setPickerTab("resenas"); setBusquedaQuery(""); setBusquedaResultados([]); setPickerOpen(true);
@@ -196,7 +198,6 @@ export default function ProfilePage() {
     } catch { alert("Error al guardar favoritos"); } finally { setGuardandoFavs(false); }
   };
 
-  // ── Editar/eliminar reseña ─────────────────────────────────────────
   const abrirEditarResena = (r: any) => {
     setEditingReview(r); setEditPuntuacion(r.puntuacion); setEditTexto(r.resena || "");
     try { setEditFecha(new Date(r.fecha_creada).toISOString().split("T")[0]); } catch { setEditFecha(""); }
@@ -230,16 +231,7 @@ export default function ProfilePage() {
     } catch { alert("Error al eliminar"); }
   };
 
-  // ── Pendientes ─────────────────────────────────────────────────────
-  const eliminarPendiente = async (igdb_id: string) => {
-    try {
-      await fetch(`http://localhost:4000/api/pendientes/${user.id}/${igdb_id}`, { method: "DELETE" });
-      setPendientes((prev) => prev.filter((p) => String(p.igdb_id) !== String(igdb_id)));
-    } catch { alert("Error al eliminar pendiente"); }
-  };
-
-  // ── Listas ─────────────────────────────────────────────────────────
-  const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setListaDesc(""); setListaModalOpen(true); };
+const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setListaDesc(""); setListaModalOpen(true); };
   const abrirEditarLista = (lista: any) => { setEditandoLista(lista); setListaNombre(lista.nombre); setListaDesc(lista.descripcion || ""); setListaModalOpen(true); };
 
   const guardarLista = async () => {
@@ -316,13 +308,11 @@ export default function ProfilePage() {
     } catch { alert("Error al añadir juego"); }
   };
 
-  // ── Histograma ─────────────────────────────────────────────────────
   const clickHistograma = (star: number) => {
     setFiltroEstrellas(filtroEstrellas === star ? null : star);
     setActiveTab("diary");
   };
 
-  // ── Helpers ────────────────────────────────────────────────────────
   const getInitials = (name: string) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
   const avatarColor = (name: string) => ["#22c55e", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][name.charCodeAt(0) % 5];
 
@@ -348,14 +338,13 @@ export default function ProfilePage() {
     <div className="profile-page">
       <Navbar />
 
-      {/* HEADER */}
       <div className="profile-header-section">
         <div className="profile-avatar" style={{ backgroundColor: fotoPreview ? "transparent" : avatarColor(user.username) }}>
           {fotoPreview ? <img src={fotoPreview} alt={user.username} /> : <span className="avatar-initials">{getInitials(user.username)}</span>}
         </div>
         <h1 className="profile-username">{user.username}</h1>
         <div className="profile-stats-row">
-          <div className="profile-stat"><span className="stat-number">{estadisticas?.totalResenas ?? 0}</span><span className="stat-label">Valoraciones</span></div>
+          <div className="profile-stat"><span className="stat-number">{estadisticas?.seguidores ?? 0}</span><span className="stat-label">Seguidores</span></div>
           <div className="stat-divider" />
           <div className="profile-stat"><span className="stat-number">{resenasConTexto.length}</span><span className="stat-label">Reseñas</span></div>
           <div className="stat-divider" />
@@ -364,7 +353,6 @@ export default function ProfilePage() {
         <button className="edit-profile-btn" onClick={() => setEditMode(true)}>Editar Perfil</button>
       </div>
 
-      {/* TABS */}
       <div className="profile-tabs">
         {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => (
           <button key={tab} className={`profile-tab ${activeTab === tab ? "active" : ""}`} onClick={() => setActiveTab(tab)}>
@@ -377,7 +365,6 @@ export default function ProfilePage() {
 
       <div className="profile-content">
 
-        {/* ─── PERFIL ─────────────────────────────────────────────── */}
         {activeTab === "profile" && (
           <>
             <section className="lb-section">
@@ -455,7 +442,6 @@ export default function ProfilePage() {
           </>
         )}
 
-        {/* ─── RESEÑAS ─────────────────────────────────────────────── */}
         {activeTab === "diary" && (
           <section className="lb-section">
             <div className="lb-section-header">
@@ -497,11 +483,9 @@ export default function ProfilePage() {
           </section>
         )}
 
-        {/* ─── LISTAS ───────────────────────────────────────────────── */}
         {activeTab === "lists" && (
           <section className="lb-section">
             {listaActiva ? (
-              /* Detalle de lista */
               <>
                 <div className="lb-section-header">
                   <h2 className="lb-section-title" style={{ marginBottom: 0 }}>Mis Listas</h2>
@@ -513,7 +497,6 @@ export default function ProfilePage() {
                 <h2 className="lista-detail-title">{listaActiva.nombre}</h2>
                 {listaActiva.descripcion && <p className="lista-desc">{listaActiva.descripcion}</p>}
 
-                {/* Panel para añadir juegos */}
                 {addJuegoOpen ? (
                   <div className="add-juego-panel">
                     <div className="picker-search-row">
@@ -525,7 +508,6 @@ export default function ProfilePage() {
                       <button className="picker-search-btn" onClick={buscarParaLista} disabled={addCargando}>{addCargando ? "..." : "Buscar"}</button>
                       <button className="picker-search-btn picker-search-btn--ghost" onClick={() => { setAddJuegoOpen(false); setAddResultados([]); setAddQuery(""); }}>✕</button>
                     </div>
-
                     {addResultados.length > 0 ? (
                       <>
                         <p className="add-juego-label">Resultados</p>
@@ -551,12 +533,7 @@ export default function ProfilePage() {
                             {sugeridos.map((j) => {
                               const yaEsta = listaJuegos.some((x) => String(x.igdb_id) === j.igdb_id);
                               return (
-                                <div
-                                  key={j.igdb_id}
-                                  className={`picker-game ${yaEsta ? "selected" : ""}`}
-                                  onClick={() => !yaEsta && añadirALista(j)}
-                                  title={j.titulo}
-                                >
+                                <div key={j.igdb_id} className={`picker-game ${yaEsta ? "selected" : ""}`} onClick={() => !yaEsta && añadirALista(j)} title={j.titulo}>
                                   <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                                   {yaEsta && <div className="picker-badge">✓</div>}
                                 </div>
@@ -566,10 +543,7 @@ export default function ProfilePage() {
                         )}
                       </>
                     )}
-
-                    <button className="add-juego-confirmar" onClick={() => { setAddJuegoOpen(false); setAddResultados([]); setAddQuery(""); }}>
-                      Confirmar
-                    </button>
+                    <button className="add-juego-confirmar" onClick={() => { setAddJuegoOpen(false); setAddResultados([]); setAddQuery(""); }}>Confirmar</button>
                   </div>
                 ) : (
                   <button className="edit-favs-btn" style={{ marginBottom: "1rem" }} onClick={() => setAddJuegoOpen(true)}>+ Añadir juego</button>
@@ -587,13 +561,9 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 )}
-
-                <button className="aceptar-btn" onClick={() => setListaActiva(null)}>
-                  Aceptar
-                </button>
+                <button className="aceptar-btn" onClick={() => setListaActiva(null)}>Aceptar</button>
               </>
             ) : (
-              /* Vista de listas */
               <>
                 <div className="lb-section-header">
                   <h2 className="lb-section-title">Mis Listas</h2>
@@ -620,7 +590,6 @@ export default function ProfilePage() {
           </section>
         )}
 
-        {/* ─── PENDIENTES ───────────────────────────────────────────── */}
         {activeTab === "watchlist" && (
           <section className="lb-section">
             <h2 className="lb-section-title">Pendientes</h2>
@@ -629,11 +598,13 @@ export default function ProfilePage() {
             ) : (
               <div className="picker-grid">
                 {pendientes.map((p) => (
-                  <div key={p.igdb_id} className="picker-game pendiente-card" title={p.titulo}>
-                    <img src={p.cover_url || "https://via.placeholder.com/200x300"} alt={p.titulo} />
-                    <button className="slot-remove" onClick={() => eliminarPendiente(String(p.igdb_id))}>✕</button>
-                    <div className="pendiente-title">{p.titulo}</div>
-                  </div>
+                  <PendienteCard
+                    key={p.igdb_id}
+                    pendiente={{ igdb_id: String(p.igdb_id), titulo: p.titulo, cover_url: p.cover_url || "" }}
+                    userId={user.id}
+                    onEliminar={(igdb_id) => setPendientes((prev) => prev.filter((x) => String(x.igdb_id) !== igdb_id))}
+                    onReviewGuardada={() => cargarDatos(user.id)}
+                  />
                 ))}
               </div>
             )}
@@ -641,7 +612,6 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* ===== PICKER FAVORITOS ===== */}
       {pickerOpen && (
         <div className="modal-overlay" onClick={() => setPickerOpen(false)}>
           <div className="picker-modal" onClick={(e) => e.stopPropagation()}>
@@ -713,7 +683,6 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ===== MODAL EDITAR RESEÑA ===== */}
       {editReviewOpen && editingReview && (
         <div className="modal-overlay" onClick={() => setEditReviewOpen(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
@@ -745,7 +714,6 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ===== MODAL CREAR/EDITAR LISTA ===== */}
       {listaModalOpen && (
         <div className="modal-overlay" onClick={() => setListaModalOpen(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
@@ -768,7 +736,6 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {/* ===== MODAL EDITAR PERFIL ===== */}
       {editMode && (
         <div className="modal-overlay" onClick={() => setEditMode(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>

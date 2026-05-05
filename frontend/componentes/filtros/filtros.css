@@ -1,0 +1,82 @@
+.filtros-panel {
+  width: 180px;
+  flex-shrink: 0;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1rem;
+  padding: 1.25rem 1rem;
+  position: sticky;
+  top: 5rem;
+}
+
+.filtros-title {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #52525b;
+  margin-bottom: 0.875rem;
+}
+
+.filtros-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.filtro-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.filtro-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e4e4e7;
+}
+.filtro-btn.active {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+}
+.filtro-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.filtro-clear {
+  margin-top: 0.75rem;
+  width: 100%;
+  background: none;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  color: #a855f7;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.filtro-clear:hover {
+  background: rgba(168, 85, 247, 0.1);
+}
+
+@media (max-width: 900px) {
+  .filtros-panel {
+    width: 100%;
+    position: static;
+  }
+  .filtros-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .filtro-btn {
+    width: auto;
+  }
+}

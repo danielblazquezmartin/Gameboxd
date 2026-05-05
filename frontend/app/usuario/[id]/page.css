@@ -1,0 +1,238 @@
+.up-root {
+  min-height: 100vh;
+  background: #09090b;
+  color: #fff;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.up-content {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem 0 5rem;
+}
+
+/* ── Header ── */
+.up-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.up-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #27272a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #22c55e;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.up-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.up-info { flex: 1; }
+
+.up-username {
+  font-size: 1.8rem;
+  font-weight: 900;
+  margin: 0 0 0.6rem;
+}
+
+.up-stats {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.up-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+.up-stat-num {
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #fff;
+}
+.up-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525b;
+}
+
+/* ── Section ── */
+.up-section {
+  margin-bottom: 2.5rem;
+}
+
+.up-section-title {
+  font-size: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525b;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.up-section-title::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 1rem;
+  background: #22c55e;
+  border-radius: 99px;
+}
+
+/* ── Favoritos ── */
+.up-favs {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.up-fav-card {
+  width: 100px;
+  aspect-ratio: 2/3;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: #18181b;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.up-fav-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.up-fav-card img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Reviews ── */
+.up-resenas {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.up-resena-card {
+  display: flex;
+  gap: 1rem;
+  background: #18181b;
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 1rem;
+  padding: 1rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.up-resena-card:hover { border-color: rgba(34,197,94,0.25); }
+
+.up-resena-cover {
+  width: 56px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
+}
+
+.up-resena-body { flex: 1; min-width: 0; }
+
+.up-resena-titulo {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.up-resena-text {
+  color: #a1a1aa;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  margin-top: 0.35rem;
+}
+
+.up-resena-fecha {
+  font-size: 0.68rem;
+  color: #52525b;
+  margin-top: 0.35rem;
+  display: block;
+}
+
+/* ── Half-star ── */
+.up-stars { display: flex; gap: 2px; }
+.up-star-wrap { position: relative; font-size: 0.9rem; line-height: 1; }
+.up-star-bg { color: #27272a; display: block; }
+.up-star-fg {
+  position: absolute; left: 0; top: 0;
+  overflow: hidden; color: #22c55e;
+  white-space: nowrap; display: block;
+}
+
+/* ── Follow button ── */
+.up-follow-btn {
+  margin-top: 0.75rem;
+  padding: 0.45rem 1.2rem;
+  border-radius: 0.6rem;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #22c55e;
+  color: #000;
+  transition: background 0.15s;
+}
+.up-follow-btn:hover { background: #16a34a; }
+.up-follow-btn--siguiendo {
+  background: #27272a;
+  color: #a1a1aa;
+}
+.up-follow-btn--siguiendo:hover {
+  background: rgba(239,68,68,0.15);
+  color: #f87171;
+}
+
+/* ── Perfil privado ── */
+.up-privado {
+  text-align: center;
+  padding: 5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.up-privado-icon { font-size: 2.5rem; }
+.up-privado-msg {
+  color: #71717a;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.up-privado-msg strong { color: #a1a1aa; }
+.up-privado .up-follow-btn { margin-top: 0; }
+
+/* ── Empty / spinner ── */
+.up-empty {
+  color: #52525b;
+  font-size: 0.875rem;
+  padding: 2rem 0;
+}
+
+.up-spinner {
+  text-align: center;
+  padding: 5rem;
+  color: #52525b;
+}
+
+@media (max-width: 600px) {
+  .up-username { font-size: 1.4rem; }
+  .up-favs { gap: 0.5rem; }
+  .up-fav-card { width: 72px; }
+}

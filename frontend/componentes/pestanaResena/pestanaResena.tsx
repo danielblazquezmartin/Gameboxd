@@ -63,30 +63,33 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
   const guardarJuegoYCargarResena = async () => {
     setError('');
     try {
-      await fetch('http://localhost:4000/api/favoritos', {
+      const favRes = await fetch('http://localhost:4000/api/favoritos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ titulo: gameTitle, igdb_id: Number(gameId), cover_url: gameCover, usuario_id: Number(usuarioId) })
       });
-      const juegoRes = await fetch(`http://localhost:4000/api/favoritos/${usuarioId}`);
-      if (juegoRes.ok) {
-        const juegos = await juegoRes.json();
-        const juegoEncontrado = juegos.find((j: any) => Number(j.igdb_id) === Number(gameId));
-        if (juegoEncontrado) {
-          setJuegoId(juegoEncontrado.id);
-          const resenaRes = await fetch(`http://localhost:4000/api/resenas/${usuarioId}/${juegoEncontrado.id}`);
-          if (resenaRes.ok) {
-            const data = await resenaRes.json();
-            if (data && data.puntuacion) {
-              setExistingReview(data);
-              setRating(data.puntuacion);
-              const tieneTexto = data.resena && data.resena.trim().length > 0;
-              setReview(tieneTexto ? data.resena : '');
-              setModoResena(tieneTexto);
-            }
-          }
-        } else {
-          setError("No se pudo sincronizar el ID del juego.");
+      if (favRes.status === 401) {
+        localStorage.removeItem("user");
+        window.dispatchEvent(new CustomEvent("userChanged"));
+        setError("Sesión expirada. Por favor, inicia sesión de nuevo.");
+        onClose();
+        return;
+      }
+      const favData = await favRes.json();
+      if (!favRes.ok || !favData.id) {
+        setError("No se pudo sincronizar el ID del juego.");
+        return;
+      }
+      setJuegoId(favData.id);
+      const resenaRes = await fetch(`http://localhost:4000/api/resenas/${usuarioId}/${favData.id}`);
+      if (resenaRes.ok) {
+        const data = await resenaRes.json();
+        if (data?.puntuacion) {
+          setExistingReview(data);
+          setRating(data.puntuacion);
+          const tieneTexto = data.resena?.trim().length > 0;
+          setReview(tieneTexto ? data.resena : '');
+          setModoResena(tieneTexto);
         }
       }
     } catch (err) {
