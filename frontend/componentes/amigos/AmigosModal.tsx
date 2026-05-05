@@ -80,6 +80,21 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
     } catch {}
   };
 
+  const borrarNotif = async (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
+    try {
+      await fetch(`http://localhost:4000/api/notificaciones/${id}`, { method: "DELETE" });
+      setNotifs((prev) => prev.filter((n) => n.id !== id));
+    } catch {}
+  };
+
+  const borrarTodas = async () => {
+    try {
+      await fetch(`http://localhost:4000/api/notificaciones/todas/${userId}`, { method: "DELETE" });
+      setNotifs([]);
+    } catch {}
+  };
+
   const cargarBloqueados = async () => {
     setLoadingBloq(true);
     try {
@@ -245,49 +260,55 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             ) : notifs.length === 0 ? (
               <p className="am-empty">Sin notificaciones aún.</p>
             ) : (
-              <div className="am-list">
-                {notifs.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`am-notif-row ${!n.leida ? "unread" : ""}`}
-                    style={n.tipo === "nueva_resena" && n.datos.igdb_id ? { cursor: "pointer" } : undefined}
-                    onClick={() => {
-                      if (n.tipo === "nueva_resena" && n.datos.igdb_id) {
-                        router.push(`/juego/${n.datos.igdb_id}`);
-                        onClose();
-                      }
-                    }}
-                  >
-                    <div className="am-avatar">
-                      {(n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar) ? (
-                        <img
-                          src={n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar}
-                          alt=""
-                        />
-                      ) : (
-                        <span>
-                          {(n.tipo === "nuevo_seguidor"
-                            ? n.datos.seguidor_username
-                            : n.datos.autor_username
-                          )?.[0]?.toUpperCase()}
-                        </span>
-                      )}
+              <>
+                <div className="am-notif-toolbar">
+                  <button className="am-clear-btn" onClick={borrarTodas}>Borrar todas</button>
+                </div>
+                <div className="am-list">
+                  {notifs.map((n) => (
+                    <div
+                      key={n.id}
+                      className={`am-notif-row ${!n.leida ? "unread" : ""}`}
+                      style={n.tipo === "nueva_resena" && n.datos.igdb_id ? { cursor: "pointer" } : undefined}
+                      onClick={() => {
+                        if (n.tipo === "nueva_resena" && n.datos.igdb_id) {
+                          router.push(`/juego/${n.datos.igdb_id}`);
+                          onClose();
+                        }
+                      }}
+                    >
+                      <div className="am-avatar">
+                        {(n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar) ? (
+                          <img
+                            src={n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar}
+                            alt=""
+                          />
+                        ) : (
+                          <span>
+                            {(n.tipo === "nuevo_seguidor"
+                              ? n.datos.seguidor_username
+                              : n.datos.autor_username
+                            )?.[0]?.toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                      <div className="am-notif-text">
+                        {n.tipo === "nuevo_seguidor" ? (
+                          <p><strong>@{n.datos.seguidor_username}</strong> ha empezado a seguirte</p>
+                        ) : (
+                          <p>
+                            <strong>@{n.datos.autor_username}</strong> ha publicado una reseña de{" "}
+                            <strong>{n.datos.juego_titulo}</strong>
+                          </p>
+                        )}
+                        <span className="am-notif-fecha">{formatFecha(n.fecha)}</span>
+                      </div>
+                      {!n.leida && <span className="am-unread-dot" />}
+                      <button className="am-notif-delete" onClick={(e) => borrarNotif(e, n.id)}>✕</button>
                     </div>
-                    <div className="am-notif-text">
-                      {n.tipo === "nuevo_seguidor" ? (
-                        <p><strong>@{n.datos.seguidor_username}</strong> ha empezado a seguirte</p>
-                      ) : (
-                        <p>
-                          <strong>@{n.datos.autor_username}</strong> ha publicado una reseña de{" "}
-                          <strong>{n.datos.juego_titulo}</strong>
-                        </p>
-                      )}
-                      <span className="am-notif-fecha">{formatFecha(n.fecha)}</span>
-                    </div>
-                    {!n.leida && <span className="am-unread-dot" />}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </>
             )
           )}
         </div>

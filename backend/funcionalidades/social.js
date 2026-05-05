@@ -283,4 +283,32 @@ router.put('/notificaciones/leidas/todas/:usuario_id', async (req, res) => {
     }
 });
 
+// Borrar una notificación
+router.delete('/notificaciones/:id', async (req, res) => {
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        await connection.execute('DELETE FROM notificaciones WHERE id = ?', [req.params.id]);
+        res.json({ mensaje: 'Notificación eliminada' });
+    } catch (e) {
+        res.status(500).json({ error: 'Error al eliminar notificación' });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+// Borrar todas las notificaciones de un usuario
+router.delete('/notificaciones/todas/:usuario_id', async (req, res) => {
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        await connection.execute('DELETE FROM notificaciones WHERE usuario_id = ?', [req.params.usuario_id]);
+        res.json({ mensaje: 'Notificaciones eliminadas' });
+    } catch (e) {
+        res.status(500).json({ error: 'Error al eliminar notificaciones' });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 module.exports = router;
