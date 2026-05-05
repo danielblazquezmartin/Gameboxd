@@ -24,7 +24,19 @@ export default function LoginModal({ onLogin }: Props) {
     return () => window.removeEventListener("openLogin", handler);
   }, []);
 
+  const validarRegistro = (): string | null => {
+    if (!email.includes("@")) return "Introduce un email válido con @";
+    if (password.length < 6) return "La contraseña debe tener al menos 6 caracteres";
+    if (!/[A-Z]/.test(password)) return "La contraseña debe tener al menos una letra mayúscula";
+    if (!/[^a-zA-Z0-9]/.test(password)) return "La contraseña debe tener al menos un símbolo (!@#$...)";
+    return null;
+  };
+
   const ejecutarAuth = async () => {
+    if (!isLogin) {
+      const error = validarRegistro();
+      if (error) { setAuthError(error); return; }
+    }
     setCargando(true);
     try {
       const res = await fetch("http://localhost:8000/api/auth/login", {

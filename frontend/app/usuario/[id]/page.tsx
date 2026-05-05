@@ -30,6 +30,9 @@ export default function UsuarioPublicoPage() {
   const [perfil, setPerfil] = useState<any>(null);
   const [favoritos, setFavoritos] = useState<any[]>([]);
   const [resenas, setResenas] = useState<any[]>([]);
+  const [listas, setListas] = useState<any[]>([]);
+  const [listaJuegos, setListaJuegos] = useState<Record<number, any[]>>({});
+  const [pendientes, setPendientes] = useState<any[]>([]);
   const [siguiendo, setSiguiendo] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -45,17 +48,31 @@ export default function UsuarioPublicoPage() {
     try {
       const esPropio = u && String(u.id) === String(id);
 
-      const [pRes, fRes, rRes] = await Promise.all([
+      const [pRes, fRes, rRes, lRes, peRes] = await Promise.all([
         fetch(`http://localhost:4000/api/usuario/${id}/publico`),
         fetch(`http://localhost:4000/api/usuario/${id}/favoritos-destacados`),
         fetch(`http://localhost:4000/api/resenas/usuario/${id}`),
+        fetch(`http://localhost:4000/api/listas/usuario/${id}`),
+        fetch(`http://localhost:4000/api/pendientes/${id}`),
       ]);
 
       if (pRes.ok) setPerfil(await pRes.json());
       if (fRes.ok) setFavoritos(await fRes.json());
       if (rRes.ok) setResenas(await rRes.json());
+      if (lRes.ok) {
+        const lData = await lRes.json();
+        setListas(lData);
+        const juegosMap: Record<number, any[]> = {};
+        await Promise.all(
+          lData.map(async (l: any) => {
+            const r = await fetch(`http://localhost:4000/api/listas/${l.id}/juegos`);
+            if (r.ok) juegosMap[l.id] = await r.json();
+          })
+        );
+        setListaJuegos(juegosMap);
+      }
+      if (peRes.ok) setPendientes(await peRes.json());
 
-      // Comprobar si el usuario actual sigue a este perfil
       if (u && !esPropio) {
         const sigRes = await fetch(`http://localhost:4000/api/seguir/${u.id}/${id}`);
         if (sigRes.ok) {
@@ -63,7 +80,6 @@ export default function UsuarioPublicoPage() {
           setSiguiendo(data.siguiendo);
         }
       } else {
-        // Propio perfil: siempre visible
         setSiguiendo(true);
       }
     } finally {
@@ -164,6 +180,65 @@ export default function UsuarioPublicoPage() {
                       <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                     </div>
                   ))}
+                </div>
+              </section>
+            )}
+
+            {pendientes.length > 0 && (
+              <section className="up-section">
+                <h2 className="up-section-title">Pendientes ({pendientes.length})</h2>
+                <div className="up-favs">
+                  {pendientes.map((j) => (
+                    <div
+                      key={j.igdb_id}
+                      className="up-fav-card"
+                      title={j.titulo}
+                      onClick={() => router.push(`/juego/${j.igdb_id}`)}
+                    >
+                      {j.cover_url
+                        ? <img src={j.cover_url} alt={j.titulo} />
+                        : <div className="up-fav-placeholder">{j.titulo?.[0]}</div>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {listas.length > 0 && (
+              <section className="up-section">
+                <h2 className="up-section-title">Listas ({listas.length})</h2>
+                <div className="up-listas">
+                  {listas.map((l) => {
+                    const juegos = listaJuegos[l.id] ?? [];
+                    return (
+                      <div key={l.id} className="up-lista-card">
+                        <div className="up-lista-info">
+                          <p className="up-lista-nombre">{l.nombre}</p>
+                          {l.descripcion && <p className="up-lista-desc">{l.descripcion}</p>}
+                          <span className="up-lista-count">{juegos.length} juego{juegos.length !== 1 ? "s" : ""}</span>
+                        </div>
+                        {juegos.length > 0 && (
+                          <div className="up-lista-covers">
+                            {juegos.slice(0, 5).map((j) => {
+                              const cover = j.cover_url?.startsWith("//") ? "https:" + j.cover_url : j.cover_url;
+                              return (
+                                <div
+                                  key={j.igdb_id}
+                                  className="up-lista-cover"
+                                  title={j.titulo}
+                                  onClick={() => router.push(`/juego/${j.igdb_id}`)}
+                                >
+                                  {cover
+                                    ? <img src={cover} alt={j.titulo} />
+                                    : <div className="up-fav-placeholder">{j.titulo?.[0]}</div>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
             )}
