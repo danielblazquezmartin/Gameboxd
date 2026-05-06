@@ -5,6 +5,7 @@ import Navbar from "@/componentes/BarNav/BarNav";
 import PestanaResena from "@/componentes/pestanaResena/pestanaResena";
 import PendienteBtn from "@/componentes/pendientes/pendientes";
 import ListasModal from "@/componentes/listas/listas";
+import { aviso, avisoConfirm } from "@/lib/aviso";
 import "./page.css";
 
 function HalfStarDisplay({ rating }: { rating: number }) {
@@ -78,6 +79,16 @@ export default function GameDetailPage() {
       setStatus(data);
       setIsPendiente(data.pendiente);
     } catch {}
+  };
+
+  const eliminarResenaPropia = async () => {
+    if (!await avisoConfirm("¿Eliminar tu reseña de este juego?")) return;
+    try {
+      await fetch(`http://localhost:4000/api/resenas/${user.id}/${status.resena.juego_id}`, { method: "DELETE" });
+      aviso("Reseña eliminada", "success");
+      cargarStatus();
+      cargarResenas();
+    } catch { aviso("Error al eliminar la reseña", "error"); }
   };
 
   const handlePendienteToggled = (_igdbId: string, nowPendiente: boolean) => {
@@ -213,6 +224,11 @@ export default function GameDetailPage() {
                 <button className="gd-btn-resena" onClick={() => setModalResenaOpen(true)}>
                   {status.resena ? "Editar reseña" : "+ Añadir reseña"}
                 </button>
+                {status.resena && (
+                  <button className="gd-btn-eliminar" onClick={eliminarResenaPropia}>
+                    Eliminar reseña
+                  </button>
+                )}
 
                 <PendienteBtn
                   user={user}

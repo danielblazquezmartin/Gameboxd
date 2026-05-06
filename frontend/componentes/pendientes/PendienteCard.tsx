@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { aviso } from "@/lib/aviso";
 import "./pendientes.css";
 
 interface Props {
@@ -51,9 +52,9 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
   };
 
   const guardar = async () => {
-    if (rating === 0) { alert("Selecciona una puntuación"); return; }
+    if (rating === 0) { aviso("Selecciona una puntuación", "error"); return; }
     if (texto.trim().length > 0 && texto.trim().length < 30) {
-      alert("Mínimo 30 caracteres o deja vacío");
+      aviso("Mínimo 30 caracteres o deja vacío", "error");
       return;
     }
     setGuardando(true);
@@ -93,7 +94,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
       onEliminar(pendiente.igdb_id);
       onReviewGuardada();
     } catch {
-      alert("Error al guardar la reseña");
+      aviso("Error al guardar la reseña", "error");
     } finally {
       setGuardando(false);
     }

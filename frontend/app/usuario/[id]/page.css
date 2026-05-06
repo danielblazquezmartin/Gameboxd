@@ -192,6 +192,40 @@
 .up-lista-cover:hover { transform: translateY(-2px); }
 .up-lista-cover img { width: 100%; height: 100%; object-fit: cover; }
 
+/* ── Star filter ── */
+.up-resenas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.up-resenas-header .up-section-title { margin-bottom: 0; }
+
+.up-star-filter {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.up-star-filter-btn {
+  background: #27272a;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  color: #52525b;
+  font-size: 0.65rem;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 1px;
+}
+.up-star-filter-btn:hover { color: #22c55e; border-color: rgba(34,197,94,0.3); }
+.up-star-filter-btn.active {
+  background: rgba(34,197,94,0.12);
+  color: #22c55e;
+  border-color: rgba(34,197,94,0.4);
+}
+
 /* ── Reviews ── */
 .up-resenas {
   display: flex;

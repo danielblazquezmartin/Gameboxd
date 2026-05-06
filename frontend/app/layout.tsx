@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { Metadata } from "next";
-import "./globals.css"; // Asegúrate de incluir tus estilos globales
+import "./globals.css";
+import Aviso from "@/componentes/avisos/Aviso";
 
 // Configuración de la fuente Geist Sans
 const geistSans = Geist({
@@ -36,6 +37,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {children}
+        <Aviso />
       </body>
     </html>
   );

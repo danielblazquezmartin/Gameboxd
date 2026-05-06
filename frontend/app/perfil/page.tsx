@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/componentes/BarNav/BarNav";
 import PendienteCard from "@/componentes/pendientes/PendienteCard";
+import { aviso, avisoConfirm } from "@/lib/aviso";
 import "./page.css";
 
 type Tab = "profile" | "diary" | "lists" | "watchlist";
@@ -130,7 +131,7 @@ export default function ProfilePage() {
   };
 
   const guardarCambiosPerfil = async () => {
-    if (!editUsername.trim()) { alert("El nombre no puede estar vacío"); return; }
+    if (!editUsername.trim()) { aviso("El nombre no puede estar vacío", "error"); return; }
     setGuardandoPerfil(true);
     try {
       const res = await fetch(`http://localhost:4000/api/usuario/${user.id}`, {
@@ -138,16 +139,17 @@ export default function ProfilePage() {
         body: JSON.stringify({ username: editUsername.trim(), foto_perfil: fotoPreview }),
       });
       const data = await res.json();
-      if (!res.ok) { alert(data.error || "Error al actualizar perfil"); return; }
+      if (!res.ok) { aviso(data.error || "Error al actualizar perfil", "error"); return; }
       const upd = data.usuario || { ...user, username: editUsername.trim(), foto_perfil: fotoPreview };
       setUser(upd); localStorage.setItem("user", JSON.stringify(upd)); setEditMode(false);
-    } catch { alert("Error de conexión al actualizar perfil"); } finally { setGuardandoPerfil(false); }
+      aviso("Perfil actualizado", "success");
+    } catch { aviso("Error de conexión al actualizar perfil", "error"); } finally { setGuardandoPerfil(false); }
   };
 
   const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { alert("Máximo 5 MB"); return; }
+    if (file.size > 5 * 1024 * 1024) { aviso("Máximo 5 MB", "error"); return; }
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
     img.onload = () => {
@@ -195,7 +197,7 @@ export default function ProfilePage() {
       const slots: (JuegoFav | null)[] = [null, null, null, null];
       seleccionTemp.forEach((j, i) => { slots[i] = j; });
       setFavoritosDestacados(slots); setPickerOpen(false);
-    } catch { alert("Error al guardar favoritos"); } finally { setGuardandoFavs(false); }
+    } catch { aviso("Error al guardar favoritos", "error"); } finally { setGuardandoFavs(false); }
   };
 
   const abrirEditarResena = (r: any) => {
@@ -205,8 +207,8 @@ export default function ProfilePage() {
   };
 
   const guardarEdicionResena = async () => {
-    if (editPuntuacion === 0) { alert("Selecciona puntuación"); return; }
-    if (editTexto.trim().length > 0 && editTexto.trim().length < 30) { alert("Mínimo 30 caracteres o deja vacío"); return; }
+    if (editPuntuacion === 0) { aviso("Selecciona puntuación", "error"); return; }
+    if (editTexto.trim().length > 0 && editTexto.trim().length < 30) { aviso("Mínimo 30 caracteres o deja vacío", "error"); return; }
     setGuardandoResena(true);
     try {
       const res = await fetch(`http://localhost:4000/api/resenas/${user.id}/${editingReview.juego_id}`, {
@@ -219,23 +221,24 @@ export default function ProfilePage() {
           ? { ...r, puntuacion: editPuntuacion, resena: editTexto.trim(), fecha_creada: editFecha } : r
       ));
       setEditReviewOpen(false);
-    } catch { alert("Error al guardar"); } finally { setGuardandoResena(false); }
+      aviso("Reseña actualizada", "success");
+    } catch { aviso("Error al guardar", "error"); } finally { setGuardandoResena(false); }
   };
 
   const eliminarResena = async (r: any) => {
-    if (!confirm(`¿Eliminar la valoración de "${r.titulo}"?`)) return;
+    if (!await avisoConfirm(`¿Eliminar la valoración de "${r.titulo}"?`)) return;
     try {
       const res = await fetch(`http://localhost:4000/api/resenas/${user.id}/${r.juego_id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setResenas((prev) => prev.filter((x) => x.juego_id !== r.juego_id));
-    } catch { alert("Error al eliminar"); }
+    } catch { aviso("Error al eliminar", "error"); }
   };
 
 const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setListaDesc(""); setListaModalOpen(true); };
   const abrirEditarLista = (lista: any) => { setEditandoLista(lista); setListaNombre(lista.nombre); setListaDesc(lista.descripcion || ""); setListaModalOpen(true); };
 
   const guardarLista = async () => {
-    if (!listaNombre.trim()) { alert("El nombre es obligatorio"); return; }
+    if (!listaNombre.trim()) { aviso("El nombre es obligatorio", "error"); return; }
     setGuardandoLista(true);
     try {
       if (editandoLista) {
@@ -254,16 +257,16 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
         setListas((prev) => [{ id: data.id, nombre: listaNombre.trim(), descripcion: listaDesc.trim(), juegos_count: 0 }, ...prev]);
       }
       setListaModalOpen(false);
-    } catch { alert("Error al guardar lista"); } finally { setGuardandoLista(false); }
+    } catch { aviso("Error al guardar lista", "error"); } finally { setGuardandoLista(false); }
   };
 
   const eliminarLista = async (listaId: number) => {
-    if (!confirm("¿Eliminar esta lista?")) return;
+    if (!await avisoConfirm("¿Eliminar esta lista?")) return;
     try {
       await fetch(`http://localhost:4000/api/listas/${listaId}`, { method: "DELETE" });
       setListas((prev) => prev.filter((l) => l.id !== listaId));
       if (listaActiva?.id === listaId) setListaActiva(null);
-    } catch { alert("Error al eliminar lista"); }
+    } catch { aviso("Error al eliminar lista", "error"); }
   };
 
   const abrirLista = async (lista: any) => {
@@ -279,7 +282,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
       await fetch(`http://localhost:4000/api/listas/${listaActiva.id}/juegos/${igdbId}`, { method: "DELETE" });
       setListaJuegos((prev) => prev.filter((j) => String(j.igdb_id) !== igdbId));
       setListas((prev) => prev.map((l) => l.id === listaActiva.id ? { ...l, juegos_count: l.juegos_count - 1 } : l));
-    } catch { alert("Error al eliminar juego de la lista"); }
+    } catch { aviso("Error al eliminar juego de la lista", "error"); }
   };
 
   const buscarParaLista = async () => {
@@ -305,7 +308,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
       });
       setListaJuegos((prev) => [...prev, jf]);
       setListas((prev) => prev.map((l) => l.id === listaActiva.id ? { ...l, juegos_count: l.juegos_count + 1 } : l));
-    } catch { alert("Error al añadir juego"); }
+    } catch { aviso("Error al añadir juego", "error"); }
   };
 
   const clickHistograma = (star: number) => {

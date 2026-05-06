@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { aviso } from '@/lib/aviso';
 import './pestanaResena.css';
 
 interface PestanaResenaProps {
@@ -111,7 +112,7 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Error al guardar');
-      alert(existingReview ? '¡Actualizado!' : modoResena ? '¡Reseña publicada!' : '¡Puntuación guardada!');
+      aviso(existingReview ? '¡Actualizado!' : modoResena ? '¡Reseña publicada!' : '¡Puntuación guardada!', 'success');
       onSubmit();
       onClose();
     } catch (err: any) {

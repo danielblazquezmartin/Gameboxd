@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { avisoConfirm } from "@/lib/aviso";
 import "./amigos.css";
 
 type ATab = "siguiendo" | "seguidores" | "notificaciones" | "bloqueados";
@@ -121,7 +122,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
 
   const bloquear = async (e: React.MouseEvent, targetId: number) => {
     e.stopPropagation();
-    if (!confirm("¿Bloquear a este usuario? Dejará de seguirte y no podrá volver a hacerlo.")) return;
+    if (!await avisoConfirm("¿Bloquear a este usuario? Dejará de seguirte y no podrá volver a hacerlo.")) return;
     try {
       await fetch("http://localhost:4000/api/bloquear", {
         method: "POST",
@@ -180,7 +181,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             className={`am-tab ${tab === "bloqueados" ? "active" : ""}`}
             onClick={() => setTab("bloqueados")}
           >
-            Bloqueados <span className="am-tab-count">{bloqueados.length}</span>
+            Bloqueados
           </button>
         </div>
 

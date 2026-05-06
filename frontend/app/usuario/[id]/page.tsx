@@ -107,9 +107,14 @@ export default function UsuarioPublicoPage() {
   const avatarColor = (name: string) =>
     ["#22c55e", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][name?.charCodeAt(0) % 5] ?? "#22c55e";
 
+  const [filtroEstrellas, setFiltroEstrellas] = useState<number | null>(null);
+
   const esPropio = currentUser && String(currentUser.id) === String(id);
   const puedeVerContenido = esPropio || siguiendo;
   const resenasConTexto = resenas.filter((r) => r.resena && r.resena.trim().length > 0);
+  const resenasFiltradas = filtroEstrellas
+    ? resenasConTexto.filter((r) => Math.floor(r.puntuacion) === filtroEstrellas)
+    : resenasConTexto;
 
   if (loading) return (
     <div className="up-root"><Navbar /><div className="up-spinner">Cargando perfil...</div></div>
@@ -244,12 +249,27 @@ export default function UsuarioPublicoPage() {
             )}
 
             <section className="up-section">
-              <h2 className="up-section-title">Reseñas ({resenasConTexto.length})</h2>
-              {resenasConTexto.length === 0 ? (
-                <p className="up-empty">Este usuario no ha escrito reseñas todavía.</p>
+              <div className="up-resenas-header">
+                <h2 className="up-section-title">Reseñas ({resenasConTexto.length})</h2>
+                {resenasConTexto.length > 0 && (
+                  <div className="up-star-filter">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        className={`up-star-filter-btn ${filtroEstrellas === n ? "active" : ""}`}
+                        onClick={() => setFiltroEstrellas(filtroEstrellas === n ? null : n)}
+                      >
+                        {"★".repeat(n)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {resenasFiltradas.length === 0 ? (
+                <p className="up-empty">{resenasConTexto.length === 0 ? "Este usuario no ha escrito reseñas todavía." : "No hay reseñas con esa puntuación."}</p>
               ) : (
                 <div className="up-resenas">
-                  {resenasConTexto.map((r) => (
+                  {resenasFiltradas.map((r) => (
                     <div
                       key={r.id}
                       className="up-resena-card"

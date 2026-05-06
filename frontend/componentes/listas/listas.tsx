@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { aviso } from "@/lib/aviso";
 import "./listas.css";
 
 interface ListasModalProps {
@@ -109,7 +110,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
       setCrearListaOpen(false);
       await toggleEnLista(String(data.id));
     } catch (e: any) {
-      alert(e.message);
+      aviso(e.message || "Error al crear lista", "error");
     } finally {
       setCreandoLista(false);
     }

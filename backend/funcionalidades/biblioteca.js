@@ -50,6 +50,23 @@ router.post('/favoritos', async (req, res) => {
     }
 });
 
+// Eliminar juego de la biblioteca
+router.delete('/favoritos/:usuario_id/:igdb_id', async (req, res) => {
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        await connection.execute(
+            'DELETE FROM juegos WHERE usuario_id = ? AND igdb_id = ?',
+            [req.params.usuario_id, req.params.igdb_id]
+        );
+        res.json({ mensaje: 'Juego eliminado de la biblioteca' });
+    } catch (error) {
+        res.status(500).json({ error: 'Error al eliminar de biblioteca' });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 // Obtener biblioteca de un usuario
 router.get('/favoritos/:usuario_id', async (req, res) => {
     let connection;

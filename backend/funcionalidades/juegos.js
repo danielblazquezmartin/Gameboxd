@@ -117,14 +117,16 @@ router.get('/juego/:igdb_id/usuario/:usuario_id/status', async (req, res) => {
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
-        const [[[favRow], [pendRow]]] = await Promise.all([
+        const [[favRows], [pendRows]] = await Promise.all([
             connection.execute('SELECT id FROM juegos WHERE igdb_id = ? AND usuario_id = ?', [igdb_id, usuario_id]),
             connection.execute('SELECT id FROM pendientes WHERE igdb_id = ? AND usuario_id = ?', [igdb_id, usuario_id])
         ]);
+        const [favRow] = favRows;
+        const [pendRow] = pendRows;
         let resena = null;
         if (favRow) {
             const [[r]] = await connection.execute(
-                'SELECT puntuacion, resena FROM resenas WHERE juego_id = ? AND usuario_id = ?',
+                'SELECT puntuacion, resena, juego_id FROM resenas WHERE juego_id = ? AND usuario_id = ?',
                 [favRow.id, usuario_id]
             );
             resena = r || null;

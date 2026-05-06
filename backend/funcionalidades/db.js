@@ -5,7 +5,8 @@ const dbConfig = {
     user: 'root',
     password: '',
     database: 'gameboxd',
-    port: 3306
+    port: 3306,
+    charset: 'utf8mb4'
 };
 
 module.exports = { mysql, dbConfig };

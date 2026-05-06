@@ -80,31 +80,6 @@ router.put('/usuario/:id', async (req, res) => {
     }
 });
 
-// Estadísticas de un usuario
-router.get('/usuario/:id/estadisticas', async (req, res) => {
-    let connection;
-    try {
-        connection = await mysql.createConnection(dbConfig);
-        const [[stats]] = await connection.execute(
-            'SELECT AVG(puntuacion) as promedio, COUNT(*) as total_resenas FROM resenas WHERE usuario_id = ?',
-            [req.params.id]
-        );
-        const [[segRow]] = await connection.execute(
-            'SELECT COUNT(*) as total FROM seguidores WHERE seguido_id = ?',
-            [req.params.id]
-        );
-        res.json({
-            promedio: stats?.promedio ? parseFloat(stats.promedio).toFixed(1) : 0,
-            totalResenas: stats?.total_resenas || 0,
-            seguidores: segRow?.total || 0
-        });
-    } catch (error) {
-        res.status(500).json({ error: 'Error al obtener estadísticas' });
-    } finally {
-        if (connection) await connection.end();
-    }
-});
-
 // Perfil público (para mini-perfil social)
 router.get('/usuario/:id/publico', async (req, res) => {
     let connection;
