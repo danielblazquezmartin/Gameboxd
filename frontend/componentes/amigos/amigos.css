@@ -74,6 +74,8 @@
   align-items: center;
   gap: 0.4rem;
   margin-bottom: -1px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .am-tab:hover { color: #a1a1aa; }
 .am-tab.active {
@@ -405,6 +407,28 @@
   background: rgba(34, 197, 94, 0.15);
   color: #22c55e;
 }
+
+@media (max-width: 640px) {
+  .am-modal {
+    max-width: 95vw;
+    max-height: 90vh;
+    border-radius: 1rem;
+  }
+  .am-header { padding: 1rem 1rem 0; }
+  .am-tabs {
+    padding: 0.75rem 0.5rem 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .am-tabs::-webkit-scrollbar { display: none; }
+  .am-tab { font-size: 0.75rem; padding: 0.45rem 0.55rem; }
+  .am-user-row { padding: 0.6rem 1rem; }
+  .am-notif-row { padding: 0.6rem 1rem; }
+  .am-mini-perfil { padding: 0.75rem 1rem; }
+  .am-notif-toolbar { padding: 0.4rem 1rem 0; }
+}
+
 .nav-badge {
   position: absolute;
   top: -5px;

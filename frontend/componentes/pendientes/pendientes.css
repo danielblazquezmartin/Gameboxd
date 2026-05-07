@@ -89,3 +89,9 @@
   z-index: 100;
   white-space: nowrap;
 }
+
+@media (max-width: 640px) {
+  .pc-star-wrap {
+    font-size: 1.4rem;
+  }
+}

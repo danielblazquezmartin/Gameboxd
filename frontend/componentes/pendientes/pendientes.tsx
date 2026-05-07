@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import "./pendientes.css";
 
@@ -36,13 +36,13 @@ export default function PendienteBtn({
     try {
       if (isPendiente) {
         const res = await fetch(
-          `http://localhost:4000/api/pendientes/${user.id}/${igdbId}`,
+          `/api/pendientes/${user.id}/${igdbId}`,
           { method: "DELETE" }
         );
         if (!res.ok) throw new Error("Error al eliminar de pendientes");
         onToggled(igdbId, false);
       } else {
-        const res = await fetch("http://localhost:4000/api/pendientes", {
+        const res = await fetch("/api/pendientes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

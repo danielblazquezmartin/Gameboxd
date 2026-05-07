@@ -80,6 +80,30 @@ router.put('/usuario/:id', async (req, res) => {
     }
 });
 
+// Estadísticas del perfil propio
+router.get('/usuario/:id/estadisticas', async (req, res) => {
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        const [[segRow]] = await connection.execute(
+            'SELECT COUNT(*) as seguidores FROM seguidores WHERE seguido_id = ?',
+            [req.params.id]
+        );
+        const [[statsRow]] = await connection.execute(
+            'SELECT AVG(puntuacion) as promedio FROM resenas WHERE usuario_id = ?',
+            [req.params.id]
+        );
+        res.json({
+            seguidores: segRow?.seguidores || 0,
+            promedio: statsRow?.promedio ? parseFloat(statsRow.promedio).toFixed(1) : null
+        });
+    } catch (e) {
+        res.status(500).json({ error: 'Error al obtener estadísticas' });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 // Perfil público (para mini-perfil social)
 router.get('/usuario/:id/publico', async (req, res) => {
     let connection;

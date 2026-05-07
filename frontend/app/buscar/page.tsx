@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/componentes/BarNav/BarNav";
+import LoginModal from "@/componentes/LoginModal/LoginModal";
 
 type Tab = "juegos" | "usuarios";
 
@@ -28,18 +29,18 @@ export default function BuscarPage() {
     setUsuarios([]);
     try {
       if (tab === "juegos") {
-        const res = await fetch(`http://localhost:4000/api/buscar/${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/buscar/${encodeURIComponent(query.trim())}`);
         const data = await res.json();
         setJuegos(Array.isArray(data) ? data : []);
       } else {
-        const res = await fetch(`http://localhost:4000/api/usuarios/buscar?q=${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/usuarios/buscar?q=${encodeURIComponent(query.trim())}`);
         const data = await res.json();
         const lista = Array.isArray(data) ? data : [];
         setUsuarios(lista);
         if (user) {
           const checks = await Promise.all(
             lista.map((u: any) =>
-              fetch(`http://localhost:4000/api/seguir/${user.id}/${u.id}`)
+              fetch(`/api/seguir/${user.id}/${u.id}`)
                 .then((r) => r.json())
                 .then((d) => (d.siguiendo ? u.id : null))
                 .catch(() => null)
@@ -63,9 +64,9 @@ export default function BuscarPage() {
     });
     try {
       if (yaSigue) {
-        await fetch(`http://localhost:4000/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
+        await fetch(`/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
       } else {
-        await fetch("http://localhost:4000/api/seguir", {
+        await fetch("/api/seguir", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ seguidor_id: user.id, seguido_id: targetId }),
@@ -191,6 +192,7 @@ export default function BuscarPage() {
           </p>
         )}
       </main>
+      <LoginModal onLogin={(u) => setUser(u)} />
     </div>
   );
 }

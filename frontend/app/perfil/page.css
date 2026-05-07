@@ -392,8 +392,9 @@
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  height: 60px;
-  margin-bottom: 0.5rem;
+  height: 72px;
+  margin-bottom: 0.4rem;
+  padding: 0 2px;
 }
 
 .histogram-bar-wrap {
@@ -403,21 +404,26 @@
   height: 100%;
   cursor: pointer;
   position: relative;
+  border-radius: 3px 3px 0 0;
+  transition: background 0.15s;
 }
 
 .histogram-bar-wrap:hover .histogram-bar {
-  background: rgba(34, 197, 94, 0.5);
+  background: rgba(34, 197, 94, 0.6);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.3);
 }
 
 .histogram-bar-wrap.active-filter .histogram-bar {
   background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
 }
 
 .histogram-bar {
   width: 100%;
-  background: #27272a;
-  border-radius: 2px 2px 0 0;
-  transition: height 0.4s ease, background 0.2s;
+  background: #2d2d31;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.4s ease, background 0.2s, box-shadow 0.2s;
+  min-height: 2px;
 }
 
 .histogram-tooltip {
@@ -469,13 +475,25 @@
 .histogram-labels {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 3px;
+  padding: 0 2px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  padding-top: 0.3rem;
 }
 
-.hist-star {
-  font-size: 0.65rem;
+.hist-num {
+  flex: 1;
+  text-align: center;
+  font-size: 0.58rem;
+  font-weight: 700;
   color: #22c55e;
   white-space: nowrap;
+  opacity: 0.7;
+}
+
+.histogram-bar-wrap.active-filter ~ * .hist-num,
+.hist-num:has(+ .histogram-bar-wrap.active-filter) {
+  opacity: 1;
 }
 
 .hist-line {
@@ -1356,5 +1374,79 @@
 
   .favorites-row {
     gap: 0.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-header-section {
+    padding: 1.25rem 1rem 1.25rem;
+  }
+
+  .profile-avatar {
+    width: 72px;
+    height: 72px;
+  }
+
+  .avatar-initials {
+    font-size: 1.6rem;
+  }
+
+  .profile-username {
+    font-size: 1.1rem;
+    margin-bottom: 0.875rem;
+  }
+
+  .profile-stats-row {
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .profile-content {
+    padding: 1rem 0.75rem;
+  }
+
+  .profile-tab {
+    font-size: 0.7rem;
+    padding: 0.7rem 0.6rem;
+  }
+
+  .favorites-card {
+    width: 62px;
+  }
+
+  .picker-modal {
+    max-width: 95vw;
+    padding: 1.25rem;
+    border-radius: 1rem;
+  }
+
+  .picker-slots {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem;
+  }
+
+  .picker-slot {
+    height: 80px;
+  }
+
+  .picker-body {
+    max-height: 220px;
+  }
+
+  .picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .modal-edit-perfil {
+    max-width: 95vw;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .edit-field input,
+  .edit-field textarea {
+    font-size: 0.875rem;
   }
 }

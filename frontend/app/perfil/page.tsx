@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Navbar from "@/componentes/BarNav/BarNav";
 import PendienteCard from "@/componentes/pendientes/PendienteCard";
 import { aviso, avisoConfirm } from "@/lib/aviso";
+import { normCover } from "@/lib/api";
 import "./page.css";
 
 type Tab = "profile" | "diary" | "lists" | "watchlist";
@@ -112,11 +113,11 @@ export default function ProfilePage() {
 
   const cargarDatos = async (uid: string) => {
     const [rRes, fRes, sRes, pRes, lRes] = await Promise.all([
-      fetch(`http://localhost:4000/api/resenas/usuario/${uid}`),
-      fetch(`http://localhost:4000/api/usuario/${uid}/favoritos-destacados`),
-      fetch(`http://localhost:4000/api/usuario/${uid}/estadisticas`),
-      fetch(`http://localhost:4000/api/pendientes/${uid}`),
-      fetch(`http://localhost:4000/api/listas/usuario/${uid}`),
+      fetch(`/api/resenas/usuario/${uid}`),
+      fetch(`/api/usuario/${uid}/favoritos-destacados`),
+      fetch(`/api/usuario/${uid}/estadisticas`),
+      fetch(`/api/pendientes/${uid}`),
+      fetch(`/api/listas/usuario/${uid}`),
     ]);
     if (rRes.ok) setResenas(await rRes.json());
     if (fRes.ok) {
@@ -134,7 +135,7 @@ export default function ProfilePage() {
     if (!editUsername.trim()) { aviso("El nombre no puede estar vacío", "error"); return; }
     setGuardandoPerfil(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/usuario/${user.id}`, {
+      const res = await fetch(`/api/usuario/${user.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: editUsername.trim(), foto_perfil: fotoPreview }),
       });
@@ -181,7 +182,7 @@ export default function ProfilePage() {
     if (!busquedaQuery.trim()) return;
     setBusquedaCargando(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/buscar/${encodeURIComponent(busquedaQuery.trim())}`);
+      const res = await fetch(`/api/buscar/${encodeURIComponent(busquedaQuery.trim())}`);
       if (res.ok) setBusquedaResultados(await res.json());
     } finally { setBusquedaCargando(false); }
   };
@@ -189,7 +190,7 @@ export default function ProfilePage() {
   const guardarFavoritos = async () => {
     setGuardandoFavs(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/usuario/${user.id}/favoritos-destacados`, {
+      const res = await fetch(`/api/usuario/${user.id}/favoritos-destacados`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ favoritos: seleccionTemp }),
       });
@@ -211,7 +212,7 @@ export default function ProfilePage() {
     if (editTexto.trim().length > 0 && editTexto.trim().length < 30) { aviso("Mínimo 30 caracteres o deja vacío", "error"); return; }
     setGuardandoResena(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/resenas/${user.id}/${editingReview.juego_id}`, {
+      const res = await fetch(`/api/resenas/${user.id}/${editingReview.juego_id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ puntuacion: editPuntuacion, resena: editTexto.trim(), fecha: editFecha }),
       });
@@ -228,7 +229,7 @@ export default function ProfilePage() {
   const eliminarResena = async (r: any) => {
     if (!await avisoConfirm(`¿Eliminar la valoración de "${r.titulo}"?`)) return;
     try {
-      const res = await fetch(`http://localhost:4000/api/resenas/${user.id}/${r.juego_id}`, { method: "DELETE" });
+      const res = await fetch(`/api/resenas/${user.id}/${r.juego_id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setResenas((prev) => prev.filter((x) => x.juego_id !== r.juego_id));
     } catch { aviso("Error al eliminar", "error"); }
@@ -242,14 +243,14 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
     setGuardandoLista(true);
     try {
       if (editandoLista) {
-        await fetch(`http://localhost:4000/api/listas/${editandoLista.id}`, {
+        await fetch(`/api/listas/${editandoLista.id}`, {
           method: "PUT", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ nombre: listaNombre.trim(), descripcion: listaDesc.trim() }),
         });
         setListas((prev) => prev.map((l) => l.id === editandoLista.id ? { ...l, nombre: listaNombre.trim(), descripcion: listaDesc.trim() } : l));
         if (listaActiva?.id === editandoLista.id) setListaActiva((p: any) => ({ ...p, nombre: listaNombre.trim(), descripcion: listaDesc.trim() }));
       } else {
-        const res = await fetch("http://localhost:4000/api/listas", {
+        const res = await fetch("/api/listas", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ usuario_id: user.id, nombre: listaNombre.trim(), descripcion: listaDesc.trim() }),
         });
@@ -263,7 +264,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   const eliminarLista = async (listaId: number) => {
     if (!await avisoConfirm("¿Eliminar esta lista?")) return;
     try {
-      await fetch(`http://localhost:4000/api/listas/${listaId}`, { method: "DELETE" });
+      await fetch(`/api/listas/${listaId}`, { method: "DELETE" });
       setListas((prev) => prev.filter((l) => l.id !== listaId));
       if (listaActiva?.id === listaId) setListaActiva(null);
     } catch { aviso("Error al eliminar lista", "error"); }
@@ -272,14 +273,14 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   const abrirLista = async (lista: any) => {
     setListaActiva(lista); setAddJuegoOpen(false); setAddQuery(""); setAddResultados([]);
     try {
-      const res = await fetch(`http://localhost:4000/api/listas/${lista.id}/juegos`);
+      const res = await fetch(`/api/listas/${lista.id}/juegos`);
       if (res.ok) setListaJuegos(await res.json());
     } catch { setListaJuegos([]); }
   };
 
   const eliminarDeLista = async (igdbId: string) => {
     try {
-      await fetch(`http://localhost:4000/api/listas/${listaActiva.id}/juegos/${igdbId}`, { method: "DELETE" });
+      await fetch(`/api/listas/${listaActiva.id}/juegos/${igdbId}`, { method: "DELETE" });
       setListaJuegos((prev) => prev.filter((j) => String(j.igdb_id) !== igdbId));
       setListas((prev) => prev.map((l) => l.id === listaActiva.id ? { ...l, juegos_count: l.juegos_count - 1 } : l));
     } catch { aviso("Error al eliminar juego de la lista", "error"); }
@@ -289,7 +290,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
     if (!addQuery.trim()) return;
     setAddCargando(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/buscar/${encodeURIComponent(addQuery.trim())}`);
+      const res = await fetch(`/api/buscar/${encodeURIComponent(addQuery.trim())}`);
       if (res.ok) setAddResultados(await res.json());
     } finally { setAddCargando(false); }
   };
@@ -297,12 +298,12 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   const añadirALista = async (juego: any) => {
     const igdbId = String(juego.igdb_id ?? juego.id);
     const titulo = juego.titulo ?? juego.name ?? "";
-    const coverUrl = juego.cover_url || juego.cover?.url?.replace("t_thumb", "t_cover_big") || "";
+    const coverUrl = normCover(juego.cover_url || juego.cover?.url || "");
     const jf = { igdb_id: igdbId, titulo, cover_url: coverUrl };
     const yaEsta = listaJuegos.some((j) => String(j.igdb_id) === jf.igdb_id);
     if (yaEsta) return;
     try {
-      await fetch(`http://localhost:4000/api/listas/${listaActiva.id}/juegos`, {
+      await fetch(`/api/listas/${listaActiva.id}/juegos`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(jf),
       });
@@ -319,18 +320,21 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   const getInitials = (name: string) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
   const avatarColor = (name: string) => ["#22c55e", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][name.charCodeAt(0) % 5];
 
-  const histogramData = [1, 2, 3, 4, 5].map((star) => ({
-    star, count: resenas.filter((r) => Math.round(r.puntuacion) === star).length,
+  const HALF_STARS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+  const estrellaLabel = (n: number) => "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "");
+
+  const histogramData = HALF_STARS.map((star) => ({
+    star, count: resenas.filter((r) => Number(r.puntuacion) === star).length,
   }));
   const maxCount = Math.max(...histogramData.map((h) => h.count), 1);
 
   const resenasConTexto = resenas.filter((r) => r.resena && r.resena.trim().length > 0);
   const resenasFiltradas = filtroEstrellas !== null
-    ? resenasConTexto.filter((r) => Math.round(r.puntuacion) === filtroEstrellas)
+    ? resenas.filter((r) => Number(r.puntuacion) === filtroEstrellas)
     : resenasConTexto;
 
   const recentActivity = resenas.slice(0, 4);
-  const sugeridos: JuegoFav[] = resenas.map((r) => ({ igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: r.cover_url || "" }));
+  const sugeridos: JuegoFav[] = resenas.map((r) => ({ igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: normCover(r.cover_url) }));
 
   const TAB_LABELS: Record<Tab, string> = { profile: "Perfil", diary: "Reseñas", lists: "Listas", watchlist: "Pendientes" };
 
@@ -379,7 +383,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                 {favoritosDestacados.map((j, i) =>
                   j ? (
                     <div key={j.igdb_id} className="fav-card" title={j.titulo} onClick={abrirPicker}>
-                      <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                      <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                     </div>
                   ) : (
                     <div key={i} className="fav-card fav-card--empty" onClick={abrirPicker}><span>+</span></div>
@@ -395,7 +399,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   {recentActivity.map((r) => (
                     <div key={r.id} className="activity-card" onClick={() => abrirEditarResena(r)}>
                       <div className="activity-cover">
-                        <img src={r.cover_url || "https://via.placeholder.com/100x150"} alt={r.titulo} />
+                        <img src={normCover(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} />
                         <div className="activity-edit-overlay">✏</div>
                       </div>
                       <div className="activity-meta">
@@ -430,13 +434,13 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   ))}
                 </div>
                 <div className="histogram-labels">
-                  <span className="hist-star">★</span>
-                  <div className="hist-line" />
-                  <span className="hist-star">★★★★★</span>
+                  {histogramData.map(({ star }) => (
+                    <span key={star} className="hist-num">{star % 1 ? star : star.toFixed(0)}</span>
+                  ))}
                 </div>
                 {filtroEstrellas !== null && (
                   <p className="histogram-hint">
-                    Filtrando {"★".repeat(filtroEstrellas)} en Reseñas
+                    Filtrando {estrellaLabel(filtroEstrellas)} en Reseñas
                     <button className="clear-filter-inline" onClick={() => setFiltroEstrellas(null)}>Quitar filtro</button>
                   </p>
                 )}
@@ -451,18 +455,18 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
               <h2 className="lb-section-title">Mis Reseñas</h2>
               {filtroEstrellas !== null && (
                 <div className="diary-filter-badge">
-                  {"★".repeat(filtroEstrellas)}
+                  {estrellaLabel(filtroEstrellas)}
                   <button onClick={() => setFiltroEstrellas(null)}>✕</button>
                 </div>
               )}
             </div>
             {resenasFiltradas.length === 0 ? (
-              <p className="empty-msg">{filtroEstrellas !== null ? `No hay reseñas con ${filtroEstrellas} estrellas.` : "Aún no has escrito reseñas."}</p>
+              <p className="empty-msg">{filtroEstrellas !== null ? `No hay reseñas con ${estrellaLabel(filtroEstrellas)}.` : "Aún no has escrito reseñas."}</p>
             ) : (
               <div className="resenas-list">
                 {resenasFiltradas.map((r) => (
                   <div key={r.id} className="resena-card">
-                    <img src={r.cover_url || "https://via.placeholder.com/100x150"} alt={r.titulo} className="resena-cover" />
+                    <img src={normCover(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} className="resena-cover" />
                     <div className="resena-body">
                       <h3 className="resena-titulo">{r.titulo}</h3>
                       <div className="resena-rating">
@@ -537,7 +541,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                               const yaEsta = listaJuegos.some((x) => String(x.igdb_id) === j.igdb_id);
                               return (
                                 <div key={j.igdb_id} className={`picker-game ${yaEsta ? "selected" : ""}`} onClick={() => !yaEsta && añadirALista(j)} title={j.titulo}>
-                                  <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                                  <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                                   {yaEsta && <div className="picker-badge">✓</div>}
                                 </div>
                               );
@@ -558,7 +562,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   <div className="picker-grid">
                     {listaJuegos.map((j) => (
                       <div key={j.igdb_id} className="picker-game lista-game" title={j.titulo}>
-                        <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                        <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                         <button className="slot-remove" onClick={() => eliminarDeLista(String(j.igdb_id))}>✕</button>
                       </div>
                     ))}
@@ -627,7 +631,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                 const j = seleccionTemp[i];
                 return (
                   <div key={i} className={`picker-slot ${j ? "filled" : ""}`}>
-                    {j ? (<><img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} /><button className="slot-remove" onClick={() => toggleSeleccion(j)}>✕</button></>) : <span className="slot-empty-num">{i + 1}</span>}
+                    {j ? (<><img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} /><button className="slot-remove" onClick={() => toggleSeleccion(j)}>✕</button></>) : <span className="slot-empty-num">{i + 1}</span>}
                   </div>
                 );
               })}
@@ -647,7 +651,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                       const dis = !isSel && seleccionTemp.length >= 4;
                       return (
                         <div key={j.igdb_id} className={`picker-game ${isSel ? "selected" : ""} ${dis ? "disabled" : ""}`} onClick={() => !dis && toggleSeleccion(j)} title={j.titulo}>
-                          <img src={j.cover_url || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                          <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                           {isSel && <div className="picker-badge">{idx + 1}</div>}
                         </div>
                       );
@@ -664,7 +668,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   {busquedaResultados.length > 0 && (
                     <div className="picker-grid">
                       {busquedaResultados.map((j) => {
-                        const jf: JuegoFav = { igdb_id: String(j.id), titulo: j.name, cover_url: j.cover?.url?.replace("t_thumb", "t_cover_big") || "" };
+                        const jf: JuegoFav = { igdb_id: String(j.id), titulo: j.name, cover_url: normCover(j.cover?.url) };
                         const isSel = seleccionTemp.some((x) => x.igdb_id === jf.igdb_id);
                         const idx = seleccionTemp.findIndex((x) => x.igdb_id === jf.igdb_id);
                         const dis = !isSel && seleccionTemp.length >= 4;

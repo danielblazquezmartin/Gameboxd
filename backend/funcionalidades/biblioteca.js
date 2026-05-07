@@ -2,6 +2,11 @@ const express = require('express');
 const { mysql, dbConfig } = require('./db');
 const router = express.Router();
 
+const normCover = (url) => {
+    if (!url) return '';
+    return url.startsWith('//') ? 'https:' + url : url;
+};
+
 // Crear tabla favoritos_destacados si no existe
 (async () => {
     let c;
@@ -39,7 +44,7 @@ router.post('/favoritos', async (req, res) => {
 
         const [result] = await connection.execute(
             'INSERT INTO juegos (igdb_id, titulo, cover_url, usuario_id) VALUES (?, ?, ?, ?)',
-            [igdb_id, titulo, cover_url, usuario_id]
+            [igdb_id, titulo, normCover(cover_url), usuario_id]
         );
         res.json({ mensaje: 'Juego añadido a tu biblioteca', id: result.insertId });
     } catch (error) {
@@ -113,7 +118,7 @@ router.put('/usuario/:id/favoritos-destacados', async (req, res) => {
             const { igdb_id, titulo, cover_url } = favoritos[i];
             await connection.execute(
                 'INSERT INTO favoritos_destacados (usuario_id, igdb_id, titulo, cover_url, orden) VALUES (?, ?, ?, ?, ?)',
-                [req.params.id, igdb_id, titulo, cover_url || '', i]
+                [req.params.id, igdb_id, titulo, normCover(cover_url), i]
             );
         }
         await connection.commit();

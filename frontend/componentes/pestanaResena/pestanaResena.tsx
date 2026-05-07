@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import { aviso } from '@/lib/aviso';
@@ -64,7 +64,7 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
   const guardarJuegoYCargarResena = async () => {
     setError('');
     try {
-      const favRes = await fetch('http://localhost:4000/api/favoritos', {
+      const favRes = await fetch('/api/favoritos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ titulo: gameTitle, igdb_id: Number(gameId), cover_url: gameCover, usuario_id: Number(usuarioId) })
@@ -82,7 +82,7 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
         return;
       }
       setJuegoId(favData.id);
-      const resenaRes = await fetch(`http://localhost:4000/api/resenas/${usuarioId}/${favData.id}`);
+      const resenaRes = await fetch(`/api/resenas/${usuarioId}/${favData.id}`);
       if (resenaRes.ok) {
         const data = await resenaRes.json();
         if (data?.puntuacion) {
@@ -105,13 +105,14 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
     setLoading(true);
     setError('');
     try {
-      const response = await fetch('http://localhost:4000/api/resenas', {
+      const response = await fetch('/api/resenas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ usuario_id: Number(usuarioId), juego_id: Number(juegoId), puntuacion: rating, resena: modoResena ? review : '' })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Error al guardar');
+      fetch(`/api/pendientes/${usuarioId}/${gameId}`, { method: 'DELETE' }).catch(() => {});
       aviso(existingReview ? '¡Actualizado!' : modoResena ? '¡Reseña publicada!' : '¡Puntuación guardada!', 'success');
       onSubmit();
       onClose();

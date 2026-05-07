@@ -69,10 +69,11 @@ async def search_games(q: str = Query("")):
     
     # Añadimos 'id' a los campos por seguridad
     body = f'search "{q}"; fields id, name, cover.url, first_release_date; where category = 0; limit 12;'
-    
+
     try:
         response = requests.post(url, headers=headers, data=body)
-        return response.json()
+        data = response.json()
+        return data if isinstance(data, list) else []
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -93,30 +94,11 @@ async def find_game_by_name(name: str = Query("")):
     body = f'search "{name}"; fields id, name, cover.url; limit 10;'
     try:
         response = requests.post(url, headers=headers, data=body)
-        return response.json()
+        data = response.json()
+        return data if isinstance(data, list) else []
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Caché de traducciones en memoria: {game_id -> summary_es}
-# Evita llamar a MyMemory en visitas repetidas al mismo juego
-_summary_cache: dict[int, str] = {}
-
-def traducir_es(texto: str) -> str:
-    if not texto:
-        return texto
-    try:
-        fragmento = texto[:1000]
-        res = requests.get(
-            "https://api.mymemory.translated.net/get",
-            params={"q": fragmento, "langpair": "en|es"},
-            timeout=4
-        )
-        traducido = res.json().get("responseData", {}).get("translatedText", "")
-        if traducido and traducido.upper() != fragmento.upper():
-            return traducido + (texto[1000:] if len(texto) > 1000 else "")
-    except Exception:
-        pass
-    return texto
 
 # --- RUTA DE DETALLE DE JUEGO ---
 @app.get("/api/games/detail/{game_id}")
@@ -142,16 +124,9 @@ async def get_game_detail(game_id: int):
     try:
         response = requests.post(url, headers=headers, data=body, timeout=8)
         data = response.json()
-        if not data:
+        if not data or not isinstance(data, list):
             raise HTTPException(status_code=404, detail="Juego no encontrado")
         juego = data[0]
-        if juego.get("summary"):
-            if game_id in _summary_cache:
-                juego["summary"] = _summary_cache[game_id]
-            else:
-                traducido = traducir_es(juego["summary"])
-                _summary_cache[game_id] = traducido
-                juego["summary"] = traducido
         return juego
     except HTTPException:
         raise

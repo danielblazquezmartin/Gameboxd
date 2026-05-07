@@ -1,0 +1,17 @@
+{
+  "name": "gameboxd-movil",
+  "version": "1.0.0",
+  "description": "App Android de Gameboxd (WebView wrapper)",
+  "scripts": {
+    "sync": "cap sync",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "typescript": "^6.0.3"
+  }
+}

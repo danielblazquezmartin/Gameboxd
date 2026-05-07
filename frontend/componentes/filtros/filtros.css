@@ -18,6 +18,10 @@
   margin-bottom: 0.875rem;
 }
 
+.filtros-toggle {
+  display: none;
+}
+
 .filtros-list {
   display: flex;
   flex-direction: column;
@@ -71,12 +75,58 @@
   .filtros-panel {
     width: 100%;
     position: static;
+    padding: 0;
+    background: none;
+    border: none;
   }
+
+  .filtros-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: #18181b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
+    color: #e4e4e7;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .filtros-arrow {
+    display: inline-block;
+    transition: transform 0.2s;
+    font-size: 1rem;
+    color: #a1a1aa;
+  }
+  .filtros-arrow--open {
+    transform: rotate(180deg);
+  }
+
   .filtros-list {
+    display: none;
     flex-direction: row;
     flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem 0.25rem 0.25rem;
   }
+  .filtros-list--open {
+    display: flex;
+  }
+
   .filtro-btn {
+    width: auto;
+    font-size: 0.78rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 2rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #18181b;
+  }
+
+  .filtro-clear {
     width: auto;
   }
 }

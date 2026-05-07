@@ -19,8 +19,8 @@ router.post('/resenas', async (req, res) => {
     try {
         if (!usuario_id || !juego_id || !puntuacion)
             return res.status(400).json({ error: 'Faltan datos requeridos' });
-        if (puntuacion < 1 || puntuacion > 5)
-            return res.status(400).json({ error: 'La puntuación debe estar entre 1 y 5' });
+        if (puntuacion < 0.5 || puntuacion > 5)
+            return res.status(400).json({ error: 'La puntuación debe estar entre 0.5 y 5' });
         if (resena && resena.trim().length > 0 && resena.trim().length < 30)
             return res.status(400).json({ error: 'La reseña debe tener al menos 30 caracteres' });
 

@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { normCover } from "@/lib/api";
 
 type SearchTab = "videojuegos" | "usuarios";
 
@@ -27,7 +28,7 @@ export default function Buscador({ user }: Props) {
   const abrirDetalle = async (juego: any) => {
     if (juego.box_art_url) {
       try {
-        const res = await fetch(`http://localhost:4000/api/igdb-find/${encodeURIComponent(juego.name)}`);
+        const res = await fetch(`/api/igdb-find/${encodeURIComponent(juego.name)}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           const nameLower = juego.name.toLowerCase();
@@ -48,8 +49,8 @@ export default function Buscador({ user }: Props) {
     setResultadosUsuarios([]);
     try {
       const [gamesRes, usersRes] = await Promise.all([
-        fetch(`http://localhost:4000/api/buscar/${encodeURIComponent(busqueda.trim())}`),
-        fetch(`http://localhost:4000/api/usuarios/buscar?q=${encodeURIComponent(busqueda.trim())}`),
+        fetch(`/api/buscar/${encodeURIComponent(busqueda.trim())}`),
+        fetch(`/api/usuarios/buscar?q=${encodeURIComponent(busqueda.trim())}`),
       ]);
       const games = await gamesRes.json();
       const users = await usersRes.json();
@@ -62,7 +63,7 @@ export default function Buscador({ user }: Props) {
       if (user && listaUsuarios.length > 0) {
         const checks = await Promise.all(
           listaUsuarios.map((u: any) =>
-            fetch(`http://localhost:4000/api/seguir/${user.id}/${u.id}`)
+            fetch(`/api/seguir/${user.id}/${u.id}`)
               .then((r) => r.json())
               .then((d) => (d.siguiendo ? u.id : null))
               .catch(() => null)
@@ -88,9 +89,9 @@ export default function Buscador({ user }: Props) {
     });
     try {
       if (yaSigue) {
-        await fetch(`http://localhost:4000/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
+        await fetch(`/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
       } else {
-        await fetch("http://localhost:4000/api/seguir", {
+        await fetch("/api/seguir", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ seguidor_id: user.id, seguido_id: targetId }),
@@ -106,12 +107,12 @@ export default function Buscador({ user }: Props) {
   };
 
   return (
-    <section className="mb-12">
-      <div className="flex gap-4 max-w-2xl mx-auto bg-zinc-900 p-2 rounded-3xl border border-white/5">
+    <section className="mb-6 md:mb-12">
+      <div className="flex gap-2 max-w-2xl mx-auto bg-zinc-900 p-2 rounded-2xl border border-white/5">
         <input
           type="text"
           placeholder="Busca un juego o usuario..."
-          className="flex-1 bg-transparent px-4 outline-none text-white"
+          className="flex-1 bg-transparent px-3 outline-none text-white text-sm md:text-base min-w-0"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && buscarTodo()}
@@ -119,7 +120,7 @@ export default function Buscador({ user }: Props) {
         <button
           onClick={buscarTodo}
           disabled={buscandoGames}
-          className="bg-green-500 text-black px-8 py-3 rounded-2xl font-bold hover:bg-green-400 disabled:opacity-60"
+          className="bg-green-500 text-black px-4 md:px-8 py-2 md:py-3 rounded-xl font-bold text-sm hover:bg-green-400 disabled:opacity-60 flex-shrink-0"
         >
           {buscandoGames ? "..." : "Buscar"}
         </button>
@@ -159,7 +160,7 @@ export default function Buscador({ user }: Props) {
                   onClick={() => abrirDetalle(juego)}
                 >
                   <img
-                    src={juego.cover?.url?.replace("t_thumb", "t_cover_big") || "https://via.placeholder.com/300x400"}
+                    src={normCover(juego.cover?.url) || "https://via.placeholder.com/300x400"}
                     alt={juego.name}
                     className="w-full h-52 object-cover group-hover:opacity-90 transition-opacity"
                   />

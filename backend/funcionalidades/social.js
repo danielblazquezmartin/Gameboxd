@@ -311,4 +311,30 @@ router.delete('/notificaciones/todas/:usuario_id', async (req, res) => {
     }
 });
 
+// Últimas 4 reseñas de usuarios a los que sigue el usuario
+router.get('/siguiendo/:usuario_id/resenas', async (req, res) => {
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+        const [rows] = await connection.execute(
+            `SELECT r.puntuacion, r.resena, r.fecha_creada,
+                    u.id AS usuario_id, u.nombre_usuario AS username, u.avatar AS foto_perfil,
+                    j.titulo, j.cover_url, j.igdb_id
+             FROM resenas r
+             JOIN juegos j ON r.juego_id = j.id
+             JOIN usuarios u ON r.usuario_id = u.id
+             JOIN seguidores s ON s.seguido_id = u.id
+             WHERE s.seguidor_id = ?
+             ORDER BY r.fecha_creada DESC
+             LIMIT 15`,
+            [req.params.usuario_id]
+        );
+        res.json(rows);
+    } catch (e) {
+        res.status(500).json({ error: 'Error al obtener feed' });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 module.exports = router;

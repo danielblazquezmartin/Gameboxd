@@ -19,11 +19,11 @@
 }
 
 .logo-text-boxd {
-  color: #dc2626;
+  color: #22c55e;
   text-shadow:
-    0 0 12px rgba(220, 38, 38, 0.7),
-    0 0 30px rgba(220, 38, 38, 0.45),
-    0 0 55px rgba(220, 38, 38, 0.2);
+    0 0 12px rgba(34, 197, 94, 0.7),
+    0 0 30px rgba(34, 197, 94, 0.45),
+    0 0 55px rgba(34, 197, 94, 0.2);
 }
 
 .nav-menu {
@@ -60,4 +60,38 @@
 
 .nav-btn-login {
   @apply bg-green-500 text-black px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-green-400 transition-all shadow-lg shadow-green-500/20;
+}
+
+@media (max-width: 640px) {
+  .nav-container {
+    @apply p-2 rounded-xl mb-3;
+    gap: 0.5rem;
+  }
+  .nav-menu {
+    @apply gap-2;
+  }
+  .nav-logo {
+    @apply text-base;
+  }
+  .nav-link-discover {
+    display: none;
+  }
+  .nav-user-section {
+    @apply gap-2;
+  }
+  .nav-btn-profile {
+    @apply px-3 py-2 text-xs;
+  }
+  .nav-btn-login {
+    @apply px-3 py-2 text-xs;
+  }
+  .nav-btn-amigos {
+    @apply px-3 py-2 text-xs;
+  }
+  .nav-logout-text {
+    display: none;
+  }
+  .nav-user-badge {
+    display: none;
+  }
 }

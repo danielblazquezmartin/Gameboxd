@@ -1,11 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { avisoConfirm } from "@/lib/aviso";
 import "./amigos.css";
 
-type ATab = "siguiendo" | "seguidores" | "notificaciones" | "bloqueados";
+type ATab = "siguiendo" | "seguidores" | "notificaciones";
 
 interface Usuario {
   id: number;
@@ -28,24 +27,21 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
   const [siguiendo, setSiguiendo] = useState<Usuario[]>([]);
   const [seguidores, setSeguidores] = useState<Usuario[]>([]);
   const [notifs, setNotifs] = useState<Notif[]>([]);
-  const [bloqueados, setBloqueados] = useState<Usuario[]>([]);
 
   const [loadingSig, setLoadingSig] = useState(true);
   const [loadingSeg, setLoadingSeg] = useState(true);
   const [loadingNotif, setLoadingNotif] = useState(true);
-  const [loadingBloq, setLoadingBloq] = useState(true);
 
   useEffect(() => {
     cargarSiguiendo();
     cargarSeguidores();
     cargarNotificaciones();
-    cargarBloqueados();
   }, [userId]);
 
   const cargarSiguiendo = async () => {
     setLoadingSig(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/seguidos/${userId}`);
+      const res = await fetch(`/api/seguidos/${userId}`);
       if (res.ok) setSiguiendo(await res.json());
     } finally { setLoadingSig(false); }
   };
@@ -53,7 +49,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
   const cargarSeguidores = async () => {
     setLoadingSeg(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/seguidores/${userId}`);
+      const res = await fetch(`/api/seguidores/${userId}`);
       if (res.ok) setSeguidores(await res.json());
     } finally { setLoadingSeg(false); }
   };
@@ -61,7 +57,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
   const cargarNotificaciones = async () => {
     setLoadingNotif(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/notificaciones/${userId}`);
+      const res = await fetch(`/api/notificaciones/${userId}`);
       if (res.ok) {
         const data = await res.json();
         setNotifs(
@@ -76,7 +72,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
 
   const marcarLeidas = async () => {
     try {
-      await fetch(`http://localhost:4000/api/notificaciones/leidas/todas/${userId}`, { method: "PUT" });
+      await fetch(`/api/notificaciones/leidas/todas/${userId}`, { method: "PUT" });
       setNotifs((prev) => prev.map((n) => ({ ...n, leida: 1 })));
     } catch {}
   };
@@ -84,52 +80,22 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
   const borrarNotif = async (e: React.MouseEvent, id: number) => {
     e.stopPropagation();
     try {
-      await fetch(`http://localhost:4000/api/notificaciones/${id}`, { method: "DELETE" });
+      await fetch(`/api/notificaciones/${id}`, { method: "DELETE" });
       setNotifs((prev) => prev.filter((n) => n.id !== id));
     } catch {}
   };
 
   const borrarTodas = async () => {
     try {
-      await fetch(`http://localhost:4000/api/notificaciones/todas/${userId}`, { method: "DELETE" });
+      await fetch(`/api/notificaciones/todas/${userId}`, { method: "DELETE" });
       setNotifs([]);
-    } catch {}
-  };
-
-  const cargarBloqueados = async () => {
-    setLoadingBloq(true);
-    try {
-      const res = await fetch(`http://localhost:4000/api/bloqueados/${userId}`);
-      if (res.ok) setBloqueados(await res.json());
-    } finally { setLoadingBloq(false); }
-  };
-
-  const desbloquear = async (e: React.MouseEvent, targetId: number) => {
-    e.stopPropagation();
-    try {
-      await fetch(`http://localhost:4000/api/bloquear/${userId}/${targetId}`, { method: "DELETE" });
-      setBloqueados((prev) => prev.filter((u) => u.id !== targetId));
     } catch {}
   };
 
   const dejarDeSeguir = async (e: React.MouseEvent, targetId: number) => {
     e.stopPropagation();
     try {
-      await fetch(`http://localhost:4000/api/seguir/${userId}/${targetId}`, { method: "DELETE" });
-      setSiguiendo((prev) => prev.filter((u) => u.id !== targetId));
-    } catch {}
-  };
-
-  const bloquear = async (e: React.MouseEvent, targetId: number) => {
-    e.stopPropagation();
-    if (!await avisoConfirm("¿Bloquear a este usuario? Dejará de seguirte y no podrá volver a hacerlo.")) return;
-    try {
-      await fetch("http://localhost:4000/api/bloquear", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bloqueador_id: userId, bloqueado_id: targetId }),
-      });
-      setSeguidores((prev) => prev.filter((u) => u.id !== targetId));
+      await fetch(`/api/seguir/${userId}/${targetId}`, { method: "DELETE" });
       setSiguiendo((prev) => prev.filter((u) => u.id !== targetId));
     } catch {}
   };
@@ -177,12 +143,6 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
           >
             Notificaciones {unread > 0 && <span className="am-tab-badge">{unread}</span>}
           </button>
-          <button
-            className={`am-tab ${tab === "bloqueados" ? "active" : ""}`}
-            onClick={() => setTab("bloqueados")}
-          >
-            Bloqueados
-          </button>
         </div>
 
         <div className="am-body">
@@ -221,35 +181,6 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                       : <span>{u.username[0]?.toUpperCase()}</span>}
                   </div>
                   <span className="am-username">@{u.username}</span>
-                  <button
-                    className="am-action-btn am-action-block"
-                    onClick={(e) => bloquear(e, u.id)}
-                  >
-                    Bloquear
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === "bloqueados" && (
-            loadingBloq ? <p className="am-empty">Cargando...</p> :
-            bloqueados.length === 0 ? <p className="am-empty">No has bloqueado a nadie.</p> :
-            <div className="am-list">
-              {bloqueados.map((u) => (
-                <div key={u.id} className="am-user-row">
-                  <div className="am-avatar">
-                    {u.foto_perfil
-                      ? <img src={u.foto_perfil} alt={u.username} />
-                      : <span>{u.username[0]?.toUpperCase()}</span>}
-                  </div>
-                  <span className="am-username">@{u.username}</span>
-                  <button
-                    className="am-action-btn am-action-unfollow"
-                    onClick={(e) => desbloquear(e, u.id)}
-                  >
-                    Desbloquear
-                  </button>
                 </div>
               ))}
             </div>

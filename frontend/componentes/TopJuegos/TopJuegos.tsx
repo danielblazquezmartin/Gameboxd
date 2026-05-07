@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Filtros from "@/componentes/filtros/Filtros";
+import { normCover } from "@/lib/api";
+import "./TopJuegos.css";
 
 export default function TopJuegos() {
   const router = useRouter();
@@ -10,16 +12,20 @@ export default function TopJuegos() {
   const [juegosFiltrados, setJuegosFiltrados] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("http://localhost:4000/api/populares")
+    fetch("/api/populares")
       .then((r) => r.json())
       .then((d) => setPopulares(Array.isArray(d) ? d : []))
       .catch(() => {});
   }, []);
 
   const abrirDetalle = async (juego: any) => {
+    if (juego.igdb_id) {
+      router.push(`/juego/${juego.igdb_id}`);
+      return;
+    }
     if (juego.box_art_url) {
       try {
-        const res = await fetch(`http://localhost:4000/api/igdb-find/${encodeURIComponent(juego.name)}`);
+        const res = await fetch(`/api/igdb-find/${encodeURIComponent(juego.name)}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           const nameLower = juego.name.toLowerCase();
@@ -35,11 +41,11 @@ export default function TopJuegos() {
   const lista = filtroActivo ? juegosFiltrados : populares;
 
   return (
-    <section className="pb-20 flex gap-6 items-start">
-      <div className="flex-1 min-w-0">
+    <section className="top-section">
+      <div className="top-games">
         <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
           <span className="w-2 h-8 bg-purple-500 rounded-full"></span>
-          {filtroActivo ? filtroActivo : "Top 20 en Twitch"}
+          {filtroActivo ? filtroActivo : "Top 20"}
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {lista.map((juego: any, index: number) => (
@@ -50,9 +56,9 @@ export default function TopJuegos() {
             >
               <img
                 src={
-                  filtroActivo
-                    ? (juego.cover?.url?.replace("t_thumb", "t_cover_big") || "https://via.placeholder.com/300x400")
-                    : (juego.box_art_url?.replace("{width}", "300").replace("{height}", "400") || "https://via.placeholder.com/300x400")
+                  juego.box_art_url
+                    ? juego.box_art_url.replace("{width}", "300").replace("{height}", "400")
+                    : (normCover(juego.cover?.url) || "https://via.placeholder.com/300x400")
                 }
                 alt={juego.name}
                 className="w-full h-64 object-cover opacity-80 group-hover:opacity-100 transition-opacity"
@@ -69,11 +75,13 @@ export default function TopJuegos() {
           ))}
         </div>
       </div>
-      <Filtros
-        filtroActivo={filtroActivo}
-        onFiltrar={(juegos, genero) => { setJuegosFiltrados(juegos); setFiltroActivo(genero); }}
-        onLimpiar={() => { setFiltroActivo(null); setJuegosFiltrados([]); }}
-      />
+      <div className="top-filtros">
+        <Filtros
+          filtroActivo={filtroActivo}
+          onFiltrar={(juegos, genero) => { setJuegosFiltrados(juegos); setFiltroActivo(genero); }}
+          onLimpiar={() => { setFiltroActivo(null); setJuegosFiltrados([]); }}
+        />
+      </div>
     </section>
   );
 }

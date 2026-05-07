@@ -224,3 +224,14 @@
   transition: color 0.15s;
 }
 .listas-nueva:hover { color: #22c55e; }
+
+@media (max-width: 640px) {
+  .listas-modal {
+    max-width: 95vw;
+    border-radius: 1rem;
+  }
+
+  .listas-scroll {
+    max-height: 12rem;
+  }
+}

@@ -2,6 +2,11 @@ const express = require('express');
 const { mysql, dbConfig } = require('./db');
 const router = express.Router();
 
+const normCover = (url) => {
+    if (!url) return '';
+    return url.startsWith('//') ? 'https:' + url : url;
+};
+
 // Crear tabla pendientes si no existe
 (async () => {
     let c;
@@ -47,7 +52,7 @@ router.post('/pendientes', async (req, res) => {
         connection = await mysql.createConnection(dbConfig);
         await connection.execute(
             'INSERT IGNORE INTO pendientes (usuario_id, igdb_id, titulo, cover_url) VALUES (?, ?, ?, ?)',
-            [usuario_id, igdb_id, titulo, cover_url || '']
+            [usuario_id, igdb_id, titulo, normCover(cover_url)]
         );
         res.json({ mensaje: 'Añadido a pendientes' });
     } catch (e) {

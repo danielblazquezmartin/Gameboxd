@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
 import { aviso } from "@/lib/aviso";
 import "./listas.css";
@@ -30,8 +30,8 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
     const igdbId = String(game.id);
     try {
       const [resListas, resContiene] = await Promise.all([
-        fetch(`http://localhost:4000/api/listas/usuario/${user.id}`),
-        fetch(`http://localhost:4000/api/listas/usuario/${user.id}/contiene/${igdbId}`),
+        fetch(`/api/listas/usuario/${user.id}`),
+        fetch(`/api/listas/usuario/${user.id}/contiene/${igdbId}`),
       ]);
       if (resListas.ok) setListasUsuario(await resListas.json());
       if (resContiene.ok) setListasConJuego(new Set(await resContiene.json()));
@@ -61,8 +61,8 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
 
     try {
       const url = yaEsta
-        ? `http://localhost:4000/api/listas/${listaId}/juegos/${igdbId}`
-        : `http://localhost:4000/api/listas/${listaId}/juegos`;
+        ? `/api/listas/${listaId}/juegos/${igdbId}`
+        : `/api/listas/${listaId}/juegos`;
       const res = await fetch(url, {
         method: yaEsta ? "DELETE" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -97,7 +97,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
     if (!nuevaListaNombre.trim() || !user) return;
     setCreandoLista(true);
     try {
-      const res = await fetch("http://localhost:4000/api/listas", {
+      const res = await fetch("/api/listas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usuario_id: user.id, nombre: nuevaListaNombre.trim(), descripcion: "" }),

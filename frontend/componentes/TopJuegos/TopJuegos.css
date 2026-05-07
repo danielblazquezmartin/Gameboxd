@@ -1,0 +1,32 @@
+.top-section {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  padding-bottom: 5rem;
+}
+
+.top-games {
+  flex: 1;
+  min-width: 0;
+}
+
+.top-filtros {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .top-section {
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 3rem;
+  }
+
+  .top-filtros {
+    order: -1;
+    width: 100%;
+  }
+
+  .top-games {
+    width: 100%;
+  }
+}

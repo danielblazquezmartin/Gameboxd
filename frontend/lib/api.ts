@@ -1,6 +1,12 @@
 // frontend/lib/api.ts
 
-export const API_URL = "http://localhost:8000/api";
+export const API_URL = "/api";
+
+export const normCover = (url: string | null | undefined): string => {
+  if (!url) return "";
+  const full = url.startsWith("//") ? "https:" + url : url;
+  return full.replace("t_thumb", "t_cover_big");
+};
 
 export const fetcher = async (endpoint: string, options?: RequestInit) => {
   const res = await fetch(`${API_URL}${endpoint}`, {

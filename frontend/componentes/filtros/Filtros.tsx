@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import "./filtros.css";
@@ -6,6 +6,7 @@ import "./filtros.css";
 // tipo "themes" usa el endpoint de IGDB themes (tema narrativo)
 // tipo "genres" usa el endpoint de IGDB genres (mecánica de juego)
 const GENEROS = [
+  { id: 0,  nombre: "Novedades",   tipo: "novedades" },
   { id: 1,  nombre: "Acción",      tipo: "themes"  }, // IGDB theme 1 = Action
   { id: 31, nombre: "Aventura",    tipo: "genres"  }, // IGDB genre 31 = Adventure
   { id: 12, nombre: "RPG",         tipo: "genres"  }, // IGDB genre 12 = Role-playing
@@ -30,12 +31,14 @@ interface FiltrosProps {
 
 export default function Filtros({ filtroActivo, onFiltrar, onLimpiar }: FiltrosProps) {
   const [cargando, setCargando] = useState<number | null>(null);
+  const [abierto, setAbierto] = useState(false);
 
   const filtrar = async (id: number, nombre: string, tipo: string) => {
     if (filtroActivo === nombre) { onLimpiar(); return; }
     setCargando(id);
     try {
-      const res = await fetch(`http://localhost:4000/api/juegos/genero/${id}?tipo=${tipo}`);
+      const url = tipo === "novedades" ? "/api/juegos/novedades" : `/api/juegos/genero/${id}?tipo=${tipo}`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         onFiltrar(Array.isArray(data) ? data : [], nombre);
@@ -46,8 +49,11 @@ export default function Filtros({ filtroActivo, onFiltrar, onLimpiar }: FiltrosP
 
   return (
     <div className="filtros-panel">
-      <p className="filtros-title">Filtros</p>
-      <div className="filtros-list">
+      <button className="filtros-toggle" onClick={() => setAbierto((v) => !v)}>
+        <span>Filtros{filtroActivo ? `: ${filtroActivo}` : ""}</span>
+        <span className={`filtros-arrow ${abierto ? "filtros-arrow--open" : ""}`}>▾</span>
+      </button>
+      <div className={`filtros-list ${abierto ? "filtros-list--open" : ""}`}>
         {GENEROS.map((g) => (
           <button
             key={g.id}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import "./BarNav.css";
 import Link from "next/link";
@@ -34,7 +34,7 @@ export default function Navbar() {
     if (!user) return;
     const fetchCount = async () => {
       try {
-        const res = await fetch(`http://localhost:4000/api/notificaciones/count/${user.id}`);
+        const res = await fetch(`/api/notificaciones/count/${user.id}`);
         if (res.ok) {
           const data = await res.json();
           setUnreadCount(data.count || 0);

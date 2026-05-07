@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { aviso } from "@/lib/aviso";
+import { normCover } from "@/lib/api";
 import "./pendientes.css";
 
 interface Props {
@@ -60,7 +61,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
     setGuardando(true);
     try {
       // Añadir el juego a la biblioteca para obtener juego_id
-      const favRes = await fetch("http://localhost:4000/api/favoritos", {
+      const favRes = await fetch("/api/favoritos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -74,7 +75,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
       const juegoId = favData.id;
 
       // Guardar la reseña
-      await fetch("http://localhost:4000/api/resenas", {
+      await fetch("/api/resenas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -86,7 +87,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
       });
 
       // Eliminar de pendientes
-      await fetch(`http://localhost:4000/api/pendientes/${userId}/${pendiente.igdb_id}`, {
+      await fetch(`/api/pendientes/${userId}/${pendiente.igdb_id}`, {
         method: "DELETE",
       });
 
@@ -103,7 +104,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
   return (
     <>
       <div className="picker-game pendiente-card" title={pendiente.titulo} onClick={abrirModal} style={{ cursor: "pointer" }}>
-        <img src={pendiente.cover_url || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
+        <img src={normCover(pendiente.cover_url) || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
         <button
           className="slot-remove"
           onClick={(e) => { e.stopPropagation(); onEliminar(pendiente.igdb_id); }}

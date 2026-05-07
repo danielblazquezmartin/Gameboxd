@@ -161,3 +161,9 @@ h1, h2, h3 {
 ::-webkit-scrollbar-thumb:hover {
   background: #22c55e;
 }
+
+@media (max-width: 640px) {
+  .main-container {
+    padding: 0.75rem;
+  }
+}

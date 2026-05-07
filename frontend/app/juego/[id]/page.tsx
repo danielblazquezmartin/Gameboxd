@@ -1,12 +1,39 @@
-"use client";
+﻿"use client";
 import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Navbar from "@/componentes/BarNav/BarNav";
+import LoginModal from "@/componentes/LoginModal/LoginModal";
 import PestanaResena from "@/componentes/pestanaResena/pestanaResena";
 import PendienteBtn from "@/componentes/pendientes/pendientes";
 import ListasModal from "@/componentes/listas/listas";
 import { aviso, avisoConfirm } from "@/lib/aviso";
 import "./page.css";
+
+const GENEROS_ES: Record<string, string> = {
+  "Point-and-click": "Apunta y clica",
+  "Fighting": "Lucha",
+  "Shooter": "Shooter",
+  "Music": "Música",
+  "Platform": "Plataformas",
+  "Puzzle": "Puzzle",
+  "Racing": "Carreras",
+  "Real Time Strategy (RTS)": "Estrategia en tiempo real",
+  "Role-playing (RPG)": "RPG",
+  "Simulator": "Simulación",
+  "Sport": "Deportes",
+  "Strategy": "Estrategia",
+  "Turn-based strategy (TBS)": "Estrategia por turnos",
+  "Tactical": "Táctico",
+  "Hack and slash/Beat 'em up": "Hack & Slash",
+  "Quiz/Trivia": "Quiz/Trivia",
+  "Pinball": "Pinball",
+  "Adventure": "Aventura",
+  "Indie": "Indie",
+  "Arcade": "Arcade",
+  "Visual Novel": "Novela visual",
+  "Card & Board Game": "Cartas y tablero",
+  "MOBA": "MOBA",
+};
 
 function HalfStarDisplay({ rating }: { rating: number }) {
   return (
@@ -28,9 +55,11 @@ function HalfStarDisplay({ rating }: { rating: number }) {
 export default function GameDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const router = useRouter();
 
   const [user, setUser] = useState<any>(null);
   const [juego, setJuego] = useState<any>(null);
+  const [summaryEs, setSummaryEs] = useState<string>("");
   const [cargando, setCargando] = useState(true);
   const [resenas, setResenas] = useState<any[]>([]);
   const [status, setStatus] = useState({ favorito: false, pendiente: false, resena: null as any });
@@ -49,10 +78,23 @@ export default function GameDetailPage() {
     if (user && id) cargarStatus();
   }, [user, id]);
 
+  useEffect(() => {
+    if (!juego?.summary) return;
+    setSummaryEs("");
+    const traducir = async () => {
+      try {
+        const res = await fetch(`/api/traducir?q=${encodeURIComponent(juego.summary)}`);
+        const data = await res.json();
+        if (data?.traducido) setSummaryEs(data.traducido);
+      } catch { }
+    };
+    traducir();
+  }, [juego?.summary]);
+
   const cargarJuego = async () => {
     setCargando(true);
     try {
-      const res = await fetch(`http://localhost:4000/api/juego/${id}`);
+      const res = await fetch(`/api/juego/${id}`);
       const data = await res.json();
       setJuego(data);
     } catch {
@@ -64,7 +106,7 @@ export default function GameDetailPage() {
 
   const cargarResenas = async () => {
     try {
-      const res = await fetch(`http://localhost:4000/api/juego/${id}/resenas`);
+      const res = await fetch(`/api/juego/${id}/resenas`);
       const data = await res.json();
       setResenas(Array.isArray(data) ? data : []);
     } catch {
@@ -74,7 +116,7 @@ export default function GameDetailPage() {
 
   const cargarStatus = async () => {
     try {
-      const res = await fetch(`http://localhost:4000/api/juego/${id}/usuario/${user.id}/status`);
+      const res = await fetch(`/api/juego/${id}/usuario/${user.id}/status`);
       const data = await res.json();
       setStatus(data);
       setIsPendiente(data.pendiente);
@@ -84,7 +126,7 @@ export default function GameDetailPage() {
   const eliminarResenaPropia = async () => {
     if (!await avisoConfirm("¿Eliminar tu reseña de este juego?")) return;
     try {
-      await fetch(`http://localhost:4000/api/resenas/${user.id}/${status.resena.juego_id}`, { method: "DELETE" });
+      await fetch(`/api/resenas/${user.id}/${status.resena.juego_id}`, { method: "DELETE" });
       aviso("Reseña eliminada", "success");
       cargarStatus();
       cargarResenas();
@@ -176,11 +218,11 @@ export default function GameDetailPage() {
             {juego.genres?.length > 0 && (
               <div className="gd-tags">
                 {juego.genres.map((g: any) => (
-                  <span key={g.name} className="gd-tag gd-tag--genre">{g.name}</span>
+                  <span key={g.name} className="gd-tag gd-tag--genre">{GENEROS_ES[g.name] ?? g.name}</span>
                 ))}
               </div>
             )}
-            {juego.summary && <p className="gd-summary">{juego.summary}</p>}
+            {juego.summary && <p className="gd-summary">{summaryEs || juego.summary}</p>}
             {juego.platforms?.length > 0 && (
               <div className="gd-platforms">
                 <span className="gd-platforms-label">Plataformas</span>
@@ -264,7 +306,12 @@ export default function GameDetailPage() {
           ) : (
             <div className="gd-resenas-list">
               {resenas.map((r, i) => (
-                <div key={i} className="gd-resena-card">
+                <div
+                  key={i}
+                  className={`gd-resena-card${user && r.usuario_id ? " gd-resena-card--clickable" : ""}`}
+                  onClick={() => user && r.usuario_id && router.push(`/usuario/${r.usuario_id}`)}
+                  onTouchEnd={(e) => { if (user && r.usuario_id) { e.preventDefault(); router.push(`/usuario/${r.usuario_id}`); } }}
+                >
                   <div className="gd-resena-header">
                     <div className="gd-resena-avatar">
                       {r.foto_perfil ? (
@@ -299,7 +346,7 @@ export default function GameDetailPage() {
           usuarioId={String(user.id)}
           isOpen={modalResenaOpen}
           onClose={() => setModalResenaOpen(false)}
-          onSubmit={() => { cargarResenas(); cargarStatus(); }}
+          onSubmit={() => { setIsPendiente(false); setStatus((p) => ({ ...p, pendiente: false })); cargarResenas(); cargarStatus(); }}
         />
       )}
 
@@ -309,6 +356,8 @@ export default function GameDetailPage() {
         isOpen={listasOpen}
         onClose={() => setListasOpen(false)}
       />
+
+      <LoginModal onLogin={(u) => setUser(u)} />
     </div>
   );
 }
