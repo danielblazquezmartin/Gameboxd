@@ -116,6 +116,8 @@ router.put('/resenas/:usuario_id/:juego_id', async (req, res) => {
             return res.status(400).json({ error: 'Puntuación inválida' });
         if (resena && resena.trim().length > 0 && resena.trim().length < 30)
             return res.status(400).json({ error: 'La reseña debe tener al menos 30 caracteres' });
+        if (fecha && new Date(fecha) > new Date())
+            return res.status(400).json({ error: 'La fecha no puede ser futura' });
 
         connection = await mysql.createConnection(dbConfig);
         const sql = fecha

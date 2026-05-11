@@ -708,7 +708,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
               </div>
               <div className="form-group">
                 <label>Fecha</label>
-                <input type="date" className="form-date" value={editFecha} onChange={(e) => setEditFecha(e.target.value)} />
+                <input type="date" className="form-date" value={editFecha} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setEditFecha(e.target.value)} />
               </div>
               <div className="edit-actions">
                 <button className="save-btn" onClick={guardarEdicionResena} disabled={guardandoResena || (editTexto.trim().length > 0 && editTexto.trim().length < 30)}>
