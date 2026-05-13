@@ -9,7 +9,7 @@ services:
       - ./python:/app
       - /app/__pycache__ 
     env_file:
-      - ./python/credenciales.env 
+      - ./credenciales.env
     restart: always
 
   backend-node:
@@ -22,7 +22,7 @@ services:
       - ./backend:/app
       - /app/node_modules # Evita que los módulos locales sobrescriban los del contenedor
     env_file:
-      - ./python/credenciales.env 
+      - ./credenciales.env
     depends_on:
       - python-api
   frontend-next:

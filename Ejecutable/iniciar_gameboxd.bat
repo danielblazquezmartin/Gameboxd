@@ -3,6 +3,18 @@ setlocal enabledelayedexpansion
 title Gameboxd - Despliegue Local
 color 0A
 
+:: --- Auto-elevacion a administrador ---
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo  Solicitando permisos de administrador...
+    set "vbs=%temp%\elev_gameboxd.vbs"
+    echo Set UAC = CreateObject^("Shell.Application"^)  > "!vbs!"
+    echo UAC.ShellExecute "%~f0", "", "%~dp0", "runas", 1 >> "!vbs!"
+    cscript //nologo "!vbs!"
+    del "!vbs!" >nul 2>&1
+    exit /b
+)
+
 :: La carpeta raiz del proyecto es el padre de esta carpeta (Ejecutable)
 pushd "%~dp0.."
 set "RAIZ=%CD%"
@@ -10,7 +22,7 @@ popd
 set "SQL=%RAIZ%\sql.sql"
 set "DOCKER_EXE=C:\Program Files\Docker\Docker\Docker Desktop.exe"
 
-:: --- Buscar XAMPP sin bucles (if exist directo por unidad) ---
+:: --- Buscar XAMPP ---
 set "XAMPP_DIR="
 if exist "C:\xampp\mysql\bin\mysql.exe"                          set "XAMPP_DIR=C:\xampp"
 if exist "D:\xampp\mysql\bin\mysql.exe" if not defined XAMPP_DIR set "XAMPP_DIR=D:\xampp"
@@ -22,16 +34,27 @@ if exist "%PF86%\xampp\mysql\bin\mysql.exe"          if not defined XAMPP_DIR se
 
 if not defined XAMPP_DIR (
     echo.
-    echo  [!] No se encontro XAMPP. Rutas comprobadas:
-    echo      C:\xampp  D:\xampp  E:\xampp  F:\xampp
-    echo      %ProgramFiles%\xampp
-    echo.
-    set /p "XAMPP_DIR=  Escribe la ruta raiz de XAMPP (ej: D:\xampp): "
-    if not exist "!XAMPP_DIR!\mysql\bin\mysql.exe" (
-        echo  [!] No se encontro mysql.exe en esa ruta.
+    echo  [!] XAMPP no encontrado. Descargando instalador...
+    set "XAMPP_INSTALLER=%temp%\xampp-installer.exe"
+    curl -L --progress-bar -o "!XAMPP_INSTALLER!" "https://sourceforge.net/projects/xampp/files/XAMPP%%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download"
+    if !errorlevel! neq 0 (
+        echo  [!] Descarga fallida.
         pause
         exit /b 1
     )
+    echo  Instalando XAMPP... Usa la ruta por defecto ^(C:\xampp^).
+    start /wait "" "!XAMPP_INSTALLER!"
+    echo.
+    if exist "C:\xampp\mysql\bin\mysql.exe"   set "XAMPP_DIR=C:\xampp"
+    if exist "D:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=D:\xampp"
+    if exist "E:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=E:\xampp"
+    if exist "F:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=F:\xampp"
+    if not defined XAMPP_DIR (
+        echo  [!] XAMPP no encontrado tras instalar. Asegurate de instalarlo en C:\xampp.
+        pause
+        exit /b 1
+    )
+    echo  [OK] XAMPP instalado en !XAMPP_DIR!
 )
 
 set "MYSQL=%XAMPP_DIR%\mysql\bin\mysql.exe"
@@ -58,21 +81,26 @@ goto check_docker_running
 
 :instalar_docker
 echo.
-echo  [!] Docker Desktop NO esta instalado.
-echo      Descargando instalador...
+echo  [!] Docker Desktop NO esta instalado. Descargando...
 curl -L --progress-bar -o "%temp%\DockerDesktopInstaller.exe" "https://desktop.docker.com/win/main/amd64/Docker%%20Desktop%%20Installer.exe"
 if %errorlevel% neq 0 (
-    echo  [!] Descarga fallida. Abriendo pagina manual...
-    start "" "https://www.docker.com/products/docker-desktop/"
+    echo  [!] Descarga fallida.
     pause
     exit /b 1
 )
 echo  Instalando Docker Desktop...
-"%temp%\DockerDesktopInstaller.exe" install --quiet
+start /wait "" "%temp%\DockerDesktopInstaller.exe" install
 echo.
-echo  [!] Docker instalado. Reinicia el PC y vuelve a ejecutar este script.
-pause
-exit /b 0
+docker --version >nul 2>&1
+if %errorlevel% neq 0 (
+    echo  [OK] Docker instalado. Reiniciando el PC para continuar automaticamente...
+    reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce" /v "GameboxdSetup" /t REG_SZ /d "cmd /k \"%~f0\"" /f >nul
+    timeout /t 10 /nobreak
+    shutdown /r /t 0
+    exit /b
+)
+echo  [OK] Docker instalado.
+goto check_docker_running
 
 :check_docker_running
 docker info >nul 2>&1
@@ -84,7 +112,7 @@ if exist "%DOCKER_EXE%" (
 ) else (
     start "" "Docker Desktop"
 )
-echo      Esperando a que Docker arranque (hasta 60 segundos)...
+echo      Esperando a que Docker arranque...
 
 :wait_docker
 timeout /t 6 /nobreak >nul
@@ -100,29 +128,7 @@ echo.
 :: PASO 2 - XAMPP (MySQL + Apache)
 :: ==============================================
 echo  [2/4] Iniciando XAMPP (MySQL + Apache)...
-
-if exist "%MYSQL%" goto arrancar_servicios
-
-echo  [!] XAMPP no esta instalado.
-echo      Descargando instalador de XAMPP...
-curl -L --progress-bar -o "%temp%\xampp-installer.exe" "https://sourceforge.net/projects/xampp/files/XAMPP%%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download"
-if %errorlevel% neq 0 (
-    echo  [!] Descarga fallida. Abriendo pagina manual...
-    start "" "https://www.apachefriends.org/download.html"
-    pause
-    exit /b 1
-)
-echo  Ejecutando instalador de XAMPP. Asegurate de marcar MySQL y Apache.
-start /wait "" "%temp%\xampp-installer.exe"
-pause
-if not exist "%MYSQL%" (
-    echo  [!] MySQL sigue sin encontrarse. Revisa la instalacion.
-    pause
-    exit /b 1
-)
-
-:arrancar_servicios
-echo  [OK] XAMPP encontrado en: %XAMPP_DIR%
+echo  [OK] XAMPP en: %XAMPP_DIR%
 
 :: -- Arrancar MySQL si no esta activo --
 "%MYSQL%" -u root --connect-timeout=3 -e "SELECT 1;" >nul 2>&1
@@ -158,18 +164,15 @@ if %errorlevel% neq 0 (
     )
 )
 
-:: -- Abrir panel de XAMPP en primer plano --
-echo      Abriendo panel de control de XAMPP...
-powershell -Command "(New-Object -ComObject Shell.Application).MinimizeAll()"
+:: -- Abrir panel de XAMPP --
 if exist "%XAMPP_CTRL%" start "" "%XAMPP_CTRL%"
 timeout /t 2 /nobreak >nul
 
-:: -- Verificar que MySQL y Apache estan activos --
+:: -- Verificar MySQL --
 "%MYSQL%" -u root --connect-timeout=3 -e "SELECT 1;" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
-    echo  [!] MySQL no responde. Arrancalo desde el panel de XAMPP.
-    echo      Pulsa una tecla cuando MySQL este en verde.
+    echo  [!] MySQL no responde. Arrancalo desde el panel de XAMPP y pulsa una tecla.
     pause
     "%MYSQL%" -u root --connect-timeout=3 -e "SELECT 1;" >nul 2>&1
     if %errorlevel% neq 0 (
@@ -179,11 +182,11 @@ if %errorlevel% neq 0 (
     )
 )
 
+:: -- Verificar Apache --
 tasklist /fi "imagename eq httpd.exe" 2>nul | findstr /i "httpd.exe" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
-    echo  [!] Apache no responde. Arrancalo desde el panel de XAMPP.
-    echo      Pulsa una tecla cuando Apache este en verde.
+    echo  [!] Apache no responde. Arrancalo desde el panel de XAMPP y pulsa una tecla.
     pause
     tasklist /fi "imagename eq httpd.exe" 2>nul | findstr /i "httpd.exe" >nul 2>&1
     if %errorlevel% neq 0 (
