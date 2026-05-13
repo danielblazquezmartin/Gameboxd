@@ -1,8 +1,11 @@
-﻿"use client";
+// Tarjeta de juego pendiente usada en la watchlist del perfil.
+// Al pulsar la tarjeta abre un modal para valorar el juego.
+// Al guardar la valoración: registra el juego en la biblioteca, guarda la reseña y elimina el pendiente.
+"use client";
 
 import { useState } from "react";
 import { aviso } from "@/lib/aviso";
-import { normCover } from "@/lib/api";
+import { normalizarPortada } from "@/lib/api";
 import "./pendientes.css";
 
 interface Props {
@@ -12,27 +15,28 @@ interface Props {
   onReviewGuardada: () => void;
 }
 
-function InteractiveStars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [hov, setHov] = useState<number | null>(null);
-  const disp = hov ?? value;
-  const getV = (e: React.MouseEvent<HTMLSpanElement>, s: number) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return e.clientX - r.left < r.width / 2 ? s - 0.5 : s;
+// Selector interactivo de puntuación con soporte de medias estrellas
+function EstrellasInteractivas({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [resaltado, setResaltado] = useState<number | null>(null);
+  const muestra = resaltado ?? value;
+  const calcularValor = (e: React.MouseEvent<HTMLSpanElement>, s: number) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return e.clientX - rect.left < rect.width / 2 ? s - 0.5 : s;
   };
   return (
-    <div className="pc-stars" onMouseLeave={() => setHov(null)}>
+    <div className="estrellas-selector" onMouseLeave={() => setResaltado(null)}>
       {[1, 2, 3, 4, 5].map((s) => {
-        const full = disp >= s;
-        const half = !full && disp >= s - 0.5;
+        const full = muestra >= s;
+        const half = !full && muestra >= s - 0.5;
         return (
           <span
             key={s}
-            className="pc-star-wrap"
-            onMouseMove={(e) => setHov(getV(e, s))}
-            onClick={(e) => onChange(getV(e, s))}
+            className="estrella-wrap"
+            onMouseMove={(e) => setResaltado(calcularValor(e, s))}
+            onClick={(e) => onChange(calcularValor(e, s))}
           >
-            <span className="pc-star-bg">★</span>
-            <span className="pc-star-fg" style={{ width: full ? "100%" : half ? "50%" : "0%" }}>★</span>
+            <span className="estrella-fondo">★</span>
+            <span className="estrella-relleno" style={{ width: full ? "100%" : half ? "50%" : "0%" }}>★</span>
           </span>
         );
       })}
@@ -41,26 +45,26 @@ function InteractiveStars({ value, onChange }: { value: number; onChange: (v: nu
 }
 
 export default function PendienteCard({ pendiente, userId, onEliminar, onReviewGuardada }: Props) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [rating, setRating] = useState(0);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [puntuacion, setPuntuacion] = useState(0);
   const [texto, setTexto] = useState("");
   const [guardando, setGuardando] = useState(false);
 
   const abrirModal = () => {
-    setRating(0);
+    setPuntuacion(0);
     setTexto("");
-    setModalOpen(true);
+    setModalAbierto(true);
   };
 
+  // Registra el juego en la biblioteca (favoritos), guarda la reseña y luego elimina el pendiente
   const guardar = async () => {
-    if (rating === 0) { aviso("Selecciona una puntuación", "error"); return; }
+    if (puntuacion === 0) { aviso("Selecciona una puntuación", "error"); return; }
     if (texto.trim().length > 0 && texto.trim().length < 30) {
       aviso("Mínimo 30 caracteres o deja vacío", "error");
       return;
     }
     setGuardando(true);
     try {
-      // Añadir el juego a la biblioteca para obtener juego_id
       const favRes = await fetch("/api/favoritos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -74,24 +78,20 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
       const favData = await favRes.json();
       const juegoId = favData.id;
 
-      // Guardar la reseña
       await fetch("/api/resenas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           usuario_id: userId,
           juego_id: juegoId,
-          puntuacion: rating,
+          puntuacion,
           resena: texto.trim(),
         }),
       });
 
-      // Eliminar de pendientes
-      await fetch(`/api/pendientes/${userId}/${pendiente.igdb_id}`, {
-        method: "DELETE",
-      });
+      await fetch(`/api/pendientes/${userId}/${pendiente.igdb_id}`, { method: "DELETE" });
 
-      setModalOpen(false);
+      setModalAbierto(false);
       onEliminar(pendiente.igdb_id);
       onReviewGuardada();
     } catch {
@@ -104,7 +104,8 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
   return (
     <>
       <div className="picker-game pendiente-card" title={pendiente.titulo} onClick={abrirModal} style={{ cursor: "pointer" }}>
-        <img src={normCover(pendiente.cover_url) || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
+        <img src={normalizarPortada(pendiente.cover_url) || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
+        {/* e.stopPropagation() evita que el click en X abra el modal de valoración */}
         <button
           className="slot-remove"
           onClick={(e) => { e.stopPropagation(); onEliminar(pendiente.igdb_id); }}
@@ -115,16 +116,16 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
         <div className="pendiente-hint">+ Valorar</div>
       </div>
 
-      {modalOpen && (
-        <div className="modal-overlay" onClick={() => setModalOpen(false)}>
+      {modalAbierto && (
+        <div className="modal-overlay" onClick={() => setModalAbierto(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setModalOpen(false)}>✕</button>
+            <button className="close-btn" onClick={() => setModalAbierto(false)}>✕</button>
             <h2>Añadir Valoración</h2>
             <p className="edit-review-game">{pendiente.titulo}</p>
             <div className="edit-form">
               <div className="form-group">
-                <label>Puntuación {rating > 0 && <span className="rating-label-val">{rating}★</span>}</label>
-                <InteractiveStars value={rating} onChange={setRating} />
+                <label>Puntuación {puntuacion > 0 && <span className="rating-label-val">{puntuacion}★</span>}</label>
+                <EstrellasInteractivas value={puntuacion} onChange={setPuntuacion} />
               </div>
               <div className="form-group">
                 <label>Reseña <span className="optional">(opcional — mín. 30 caracteres si escribes)</span></label>
@@ -142,7 +143,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
               <button
                 className="save-btn"
                 onClick={guardar}
-                disabled={guardando || rating === 0 || (texto.trim().length > 0 && texto.trim().length < 30)}
+                disabled={guardando || puntuacion === 0 || (texto.trim().length > 0 && texto.trim().length < 30)}
               >
                 {guardando ? "Guardando..." : "Guardar y marcar como jugado"}
               </button>

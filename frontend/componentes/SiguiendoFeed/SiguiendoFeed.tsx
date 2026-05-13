@@ -1,19 +1,22 @@
+// Carrusel horizontal con las últimas reseñas de los usuarios que sigue el usuario logueado.
+// Solo se renderiza si hay reseñas; si no hay contenido el componente devuelve null.
+// Las flechas de navegación solo se muestran cuando hay contenido fuera del área visible.
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { normCover } from "@/lib/api";
+import { normalizarPortada } from "@/lib/api";
 import "./SiguiendoFeed.css";
 
-function HalfStarDisplay({ rating }: { rating: number }) {
+function MostrarEstrellas({ rating }: { rating: number }) {
   return (
-    <div className="sf-stars">
+    <div className="feed-estrellas">
       {[1, 2, 3, 4, 5].map((s) => {
         const full = rating >= s;
         const half = !full && rating >= s - 0.5;
         return (
-          <span key={s} className="sf-star-wrap">
-            <span className="sf-star-bg">★</span>
-            <span className="sf-star-fg" style={{ width: full ? "100%" : half ? "50%" : "0%" }}>★</span>
+          <span key={s} className="feed-estrella-wrap">
+            <span className="feed-estrella-fondo">★</span>
+            <span className="feed-estrella-relleno" style={{ width: full ? "100%" : half ? "50%" : "0%" }}>★</span>
           </span>
         );
       })}
@@ -21,103 +24,93 @@ function HalfStarDisplay({ rating }: { rating: number }) {
   );
 }
 
-const CARD_WIDTH = 0; // calculado desde el contenedor
-
 export default function SiguiendoFeed({ userId }: { userId: number }) {
   const router = useRouter();
   const [resenas, setResenas] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [scrollPos, setScrollPos] = useState(0);
+  const [cargando, setCargando] = useState(true);
+  const [posScroll, setPosScroll] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch(`/api/siguiendo/${userId}/resenas`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => setResenas(Array.isArray(d) ? d : []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch((err) => console.error("[SiguiendoFeed]", err))
+      .finally(() => setCargando(false));
   }, [userId]);
 
-  if (loading || resenas.length === 0) return null;
+  if (cargando || resenas.length === 0) return null;
 
-  const scroll = (dir: "left" | "right") => {
+  // Desplaza el carrusel una página completa en la dirección dada
+  const desplazar = (dir: "left" | "right") => {
     const el = scrollRef.current;
     if (!el) return;
-    const amount = el.clientWidth;
-    el.scrollBy({ left: dir === "left" ? -amount : amount, behavior: "smooth" });
+    el.scrollBy({ left: dir === "left" ? -el.clientWidth : el.clientWidth, behavior: "smooth" });
   };
 
   const volverAlInicio = () => {
     scrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
   };
 
-  const handleScroll = () => {
-    setScrollPos(scrollRef.current?.scrollLeft ?? 0);
-  };
+  // Actualiza la posición de scroll para controlar visibilidad de las flechas
+  const alDesplazar = () => setPosScroll(scrollRef.current?.scrollLeft ?? 0);
 
-  const canScrollLeft = scrollPos > 0;
-  const canScrollRight = scrollRef.current
-    ? scrollPos < scrollRef.current.scrollWidth - scrollRef.current.clientWidth - 4
+  const puedeScrollIzq = posScroll > 0;
+  const puedeScrollDer = scrollRef.current
+    ? posScroll < scrollRef.current.scrollWidth - scrollRef.current.clientWidth - 4
     : resenas.length > 3;
 
   return (
-    <section className="sf-section">
-      <h3 className="sf-title">
-        <span className="sf-accent" />
+    <section className="feed-seccion">
+      <h3 className="feed-titulo">
+        <span className="feed-acento" />
         Siguiendo
       </h3>
 
-      <div className="sf-carousel-wrap">
-        {canScrollLeft && (
-          <button className="sf-arrow sf-arrow--left" onClick={() => scroll("left")} aria-label="Anterior">
-            ‹
-          </button>
+      <div className="feed-carrusel">
+        {puedeScrollIzq && (
+          <button className="feed-flecha feed-flecha--izq" onClick={() => desplazar("left")} aria-label="Anterior">‹</button>
         )}
 
-        <div
-          className="sf-track"
-          ref={scrollRef}
-          onScroll={handleScroll}
-        >
+        <div className="feed-pista" ref={scrollRef} onScroll={alDesplazar}>
           {resenas.map((r, i) => {
-            const cover = normCover(r.cover_url);
+            const portada = normalizarPortada(r.cover_url);
             return (
-              <div key={i} className="sf-card" onClick={() => router.push(`/juego/${r.igdb_id}`)}>
-                <div className="sf-cover">
-                  {cover
-                    ? <img src={cover} alt={r.titulo} />
-                    : <div className="sf-cover-placeholder">{r.titulo?.[0]}</div>}
+              <div key={i} className="feed-card" onClick={() => router.push(`/juego/${r.igdb_id}`)}>
+                <div className="feed-portada">
+                  {portada
+                    ? <img src={portada} alt={r.titulo} />
+                    : <div className="feed-portada-vacia">{r.titulo?.[0]}</div>}
                 </div>
-                <div className="sf-body">
-                  <p className="sf-juego">{r.titulo}</p>
-                  <div className="sf-user" onClick={(e) => { e.stopPropagation(); router.push(`/usuario/${r.usuario_id}`); }}>
-                    <div className="sf-avatar">
+                <div className="feed-cuerpo">
+                  <p className="feed-juego">{r.titulo}</p>
+                  <div className="feed-usuario" onClick={(e) => { e.stopPropagation(); router.push(`/usuario/${r.usuario_id}`); }}>
+                    <div className="feed-avatar">
                       {r.foto_perfil
                         ? <img src={r.foto_perfil} alt={r.username} />
                         : <span>{r.username?.[0]?.toUpperCase()}</span>}
                     </div>
-                    <span className="sf-username">@{r.username}</span>
+                    <span className="feed-nombre">@{r.username}</span>
                   </div>
-                  <HalfStarDisplay rating={Number(r.puntuacion)} />
-                  {r.resena && <p className="sf-resena">{r.resena}</p>}
+                  <MostrarEstrellas rating={Number(r.puntuacion)} />
+                  {r.resena && <p className="feed-resena">{r.resena}</p>}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {canScrollRight && (
-          <button className="sf-arrow sf-arrow--right" onClick={() => scroll("right")} aria-label="Siguiente">
-            ›
-          </button>
+        {puedeScrollDer && (
+          <button className="feed-flecha feed-flecha--der" onClick={() => desplazar("right")} aria-label="Siguiente">›</button>
         )}
       </div>
 
-      {scrollPos > 0 && (
-        <div className="sf-footer">
-          <button className="sf-volver" onClick={volverAlInicio}>
-            ↑ Volver al más reciente
-          </button>
+      {posScroll > 0 && (
+        <div className="feed-pie">
+          <button className="feed-volver" onClick={volverAlInicio}>↑ Volver al más reciente</button>
         </div>
       )}
     </section>

@@ -1,5 +1,5 @@
-/* ── Overlay ── */
-.am-overlay {
+/* ── Fondo oscuro del modal ── */
+.social-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
@@ -10,8 +10,8 @@
   padding: 1rem;
 }
 
-/* ── Modal ── */
-.am-modal {
+/* ── Panel modal ── */
+.social-modal {
   background: #18181b;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1.25rem;
@@ -24,8 +24,8 @@
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
 }
 
-/* ── Header ── */
-.am-header {
+/* ── Cabecera ── */
+.social-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -33,13 +33,13 @@
   flex-shrink: 0;
 }
 
-.am-title {
+.social-titulo {
   font-size: 1.15rem;
   font-weight: 800;
   color: #fff;
 }
 
-.am-close {
+.social-cerrar {
   background: none;
   border: none;
   color: #71717a;
@@ -49,10 +49,10 @@
   line-height: 1;
   transition: color 0.2s;
 }
-.am-close:hover { color: #fff; }
+.social-cerrar:hover { color: #fff; }
 
-/* ── Tabs ── */
-.am-tabs {
+/* ── Pestañas ── */
+.social-pestanas {
   display: flex;
   gap: 0;
   padding: 1rem 1.5rem 0;
@@ -60,7 +60,7 @@
   flex-shrink: 0;
 }
 
-.am-tab {
+.social-pestana {
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
@@ -77,13 +77,13 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
-.am-tab:hover { color: #a1a1aa; }
-.am-tab.active {
+.social-pestana:hover { color: #a1a1aa; }
+.social-pestana.activa {
   color: #22c55e;
   border-bottom-color: #22c55e;
 }
 
-.am-tab-count {
+.social-conteo {
   background: #27272a;
   color: #a1a1aa;
   font-size: 0.65rem;
@@ -92,7 +92,7 @@
   border-radius: 999px;
 }
 
-.am-tab-badge {
+.social-badge {
   background: #22c55e;
   color: #000;
   font-size: 0.65rem;
@@ -103,14 +103,14 @@
   text-align: center;
 }
 
-/* ── Body ── */
-.am-body {
+/* ── Cuerpo con scroll ── */
+.social-cuerpo {
   overflow-y: auto;
   flex: 1;
   padding: 0.75rem 0;
 }
 
-.am-empty {
+.social-vacio {
   color: #52525b;
   text-align: center;
   padding: 3rem 1.5rem;
@@ -118,13 +118,13 @@
   line-height: 1.6;
 }
 
-/* ── User list ── */
-.am-list {
+/* ── Lista de usuarios ── */
+.social-lista {
   display: flex;
   flex-direction: column;
 }
 
-.am-user-row {
+.social-usuario {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -132,10 +132,10 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.am-user-row:hover { background: rgba(255, 255, 255, 0.04); }
+.social-usuario:hover { background: rgba(255, 255, 255, 0.04); }
 
 /* ── Avatar ── */
-.am-avatar {
+.social-avatar {
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -149,22 +149,17 @@
   color: #22c55e;
   flex-shrink: 0;
 }
-.am-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.social-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.am-username {
+.social-nombre {
   flex: 1;
   font-size: 0.875rem;
   font-weight: 600;
   color: #e4e4e7;
 }
 
-.am-arrow {
-  color: #52525b;
-  font-size: 1rem;
-}
-
-/* ── Action buttons (unfollow / block) ── */
-.am-action-btn {
+/* ── Botón de acción (dejar de seguir) ── */
+.social-accion {
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.3rem 0.7rem;
@@ -175,26 +170,17 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.am-action-unfollow {
+.social-accion--dejar {
   background: #27272a;
   color: #a1a1aa;
 }
-.am-action-unfollow:hover {
+.social-accion--dejar:hover {
   background: rgba(239, 68, 68, 0.15);
   color: #f87171;
 }
 
-.am-action-block {
-  background: #27272a;
-  color: #71717a;
-}
-.am-action-block:hover {
-  background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
-}
-
-/* ── Notifications ── */
-.am-notif-row {
+/* ── Notificaciones ── */
+.notif-fila {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -202,34 +188,34 @@
   transition: background 0.15s;
   position: relative;
 }
-.am-notif-row.unread { background: rgba(34, 197, 94, 0.04); }
-.am-notif-row[style*="cursor"] { cursor: pointer; }
-.am-notif-row:hover { background: rgba(255, 255, 255, 0.04); }
+.notif-fila.no-leida { background: rgba(34, 197, 94, 0.04); }
+.notif-fila[style*="cursor"] { cursor: pointer; }
+.notif-fila:hover { background: rgba(255, 255, 255, 0.04); }
 
-.am-notif-text {
+.notif-texto {
   flex: 1;
   min-width: 0;
 }
-.am-notif-text p {
+.notif-texto p {
   color: #a1a1aa;
   font-size: 0.82rem;
   line-height: 1.5;
   margin: 0 0 0.2rem;
 }
-.am-notif-text p strong { color: #e4e4e7; }
+.notif-texto p strong { color: #e4e4e7; }
 
-.am-notif-fecha {
+.notif-fecha {
   font-size: 0.68rem;
   color: #52525b;
 }
 
-.am-notif-toolbar {
+.notif-barra {
   display: flex;
   justify-content: flex-end;
   padding: 0.5rem 1.5rem 0;
 }
 
-.am-clear-btn {
+.notif-borrar-todo {
   background: none;
   border: none;
   color: #52525b;
@@ -239,9 +225,9 @@
   padding: 0.2rem 0;
   transition: color 0.15s;
 }
-.am-clear-btn:hover { color: #f87171; }
+.notif-borrar-todo:hover { color: #f87171; }
 
-.am-notif-delete {
+.notif-borrar {
   background: none;
   border: none;
   color: #3f3f46;
@@ -252,9 +238,9 @@
   flex-shrink: 0;
   transition: color 0.15s;
 }
-.am-notif-delete:hover { color: #f87171; }
+.notif-borrar:hover { color: #f87171; }
 
-.am-unread-dot {
+.notif-punto {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -262,135 +248,7 @@
   flex-shrink: 0;
 }
 
-/* ── Mini profile ── */
-.am-mini-perfil {
-  padding: 1rem 1.5rem;
-}
-
-.am-back-btn {
-  background: none;
-  border: none;
-  color: #71717a;
-  font-size: 0.8rem;
-  cursor: pointer;
-  padding: 0;
-  margin-bottom: 1rem;
-  transition: color 0.2s;
-}
-.am-back-btn:hover { color: #a1a1aa; }
-
-.am-mp-header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.am-mp-avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #27272a;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 1.2rem;
-  color: #22c55e;
-  flex-shrink: 0;
-}
-.am-mp-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-.am-mp-username {
-  font-size: 1rem;
-  font-weight: 800;
-  color: #fff;
-  margin: 0 0 0.35rem;
-}
-
-.am-mp-stats {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-.am-mp-stats span {
-  font-size: 0.72rem;
-  color: #71717a;
-}
-.am-mp-stats strong { color: #a1a1aa; }
-
-.am-mp-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #52525b;
-  margin-bottom: 0.75rem;
-}
-
-.am-mp-resenas {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.am-mp-resena-card {
-  display: flex;
-  gap: 0.75rem;
-  background: #27272a;
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.am-mp-resena-card:hover { background: #3f3f46; }
-
-.am-mp-cover {
-  width: 48px;
-  height: 68px;
-  object-fit: cover;
-  border-radius: 0.4rem;
-  flex-shrink: 0;
-}
-
-.am-mp-resena-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.am-mp-resena-titulo {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #e4e4e7;
-  margin: 0 0 0.3rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.am-mp-resena-text {
-  font-size: 0.72rem;
-  color: #71717a;
-  margin-top: 0.3rem;
-  line-height: 1.5;
-}
-
-/* ── Half-star ── */
-.am-stars { display: flex; gap: 1px; }
-.am-star-wrap { position: relative; font-size: 0.8rem; line-height: 1; }
-.am-star-bg { color: #3f3f46; display: block; }
-.am-star-fg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: hidden;
-  color: #22c55e;
-  white-space: nowrap;
-  display: block;
-}
-
-/* ── Navbar badge button ── */
+/* ── Botón Social en la Navbar ── */
 .nav-btn-amigos {
   position: relative;
   background: #27272a;
@@ -409,24 +267,23 @@
 }
 
 @media (max-width: 640px) {
-  .am-modal {
+  .social-modal {
     max-width: 95vw;
     max-height: 90vh;
     border-radius: 1rem;
   }
-  .am-header { padding: 1rem 1rem 0; }
-  .am-tabs {
+  .social-cabecera { padding: 1rem 1rem 0; }
+  .social-pestanas {
     padding: 0.75rem 0.5rem 0;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
-  .am-tabs::-webkit-scrollbar { display: none; }
-  .am-tab { font-size: 0.75rem; padding: 0.45rem 0.55rem; }
-  .am-user-row { padding: 0.6rem 1rem; }
-  .am-notif-row { padding: 0.6rem 1rem; }
-  .am-mini-perfil { padding: 0.75rem 1rem; }
-  .am-notif-toolbar { padding: 0.4rem 1rem 0; }
+  .social-pestanas::-webkit-scrollbar { display: none; }
+  .social-pestana { font-size: 0.75rem; padding: 0.45rem 0.55rem; }
+  .social-usuario { padding: 0.6rem 1rem; }
+  .notif-fila { padding: 0.6rem 1rem; }
+  .notif-barra { padding: 0.4rem 1rem 0; }
 }
 
 .nav-badge {

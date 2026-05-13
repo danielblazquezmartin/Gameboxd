@@ -1,4 +1,8 @@
-﻿"use client";
+﻿// Modal para añadir o quitar un juego de las listas del usuario.
+// Muestra todas las listas con un checkbox por cada una (marcado si el juego ya está en ella).
+// Permite crear una lista nueva desde el mismo modal, que se añade al estado local al instante.
+// game._esBuscador indica si la portada viene de IGDB (cover.url) o de Twitch (box_art_url).
+"use client";
 import { useState, useEffect } from "react";
 import { aviso } from "@/lib/aviso";
 import "./listas.css";
@@ -14,13 +18,13 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
   const [listasUsuario, setListasUsuario] = useState<any[]>([]);
   const [listasConJuego, setListasConJuego] = useState<Set<string>>(new Set());
   const [toggleandoLista, setToggleandoLista] = useState<Set<string>>(new Set());
-  const [crearListaOpen, setCrearListaOpen] = useState(false);
+  const [crearListaAbierto, setCrearListaAbierto] = useState(false);
   const [nuevaListaNombre, setNuevaListaNombre] = useState("");
   const [creandoLista, setCreandoLista] = useState(false);
 
   useEffect(() => {
     if (isOpen && game && user) {
-      setCrearListaOpen(false);
+      setCrearListaAbierto(false);
       setNuevaListaNombre("");
       cargarDatos();
     }
@@ -36,18 +40,18 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
       if (resListas.ok) setListasUsuario(await resListas.json());
       if (resContiene.ok) setListasConJuego(new Set(await resContiene.json()));
     } catch (e) {
-      console.error("Error cargando listas");
+      console.error("Error cargando listas", e);
     }
   };
 
-  const getCoverUrl = () => {
+  const obtenerPortada = () => {
     if (!game) return "";
     return game._esBuscador
       ? game.cover?.url?.replace("t_thumb", "t_cover_big") || ""
       : game.box_art_url?.replace("{width}", "300").replace("{height}", "400") || "";
   };
 
-  const toggleEnLista = async (listaId: string) => {
+  const alternarEnLista = async (listaId: string) => {
     if (!game || !user) return;
     const igdbId = String(game.id);
     const yaEsta = listasConJuego.has(listaId);
@@ -69,7 +73,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
         body: yaEsta ? undefined : JSON.stringify({
           igdb_id: igdbId,
           titulo: game.name,
-          cover_url: getCoverUrl(),
+          cover_url: obtenerPortada(),
         }),
       });
       if (!res.ok) throw new Error();
@@ -107,8 +111,8 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
       const nuevaLista = { id: data.id, nombre: nuevaListaNombre.trim(), descripcion: "", juegos_count: 0 };
       setListasUsuario((prev) => [nuevaLista, ...prev]);
       setNuevaListaNombre("");
-      setCrearListaOpen(false);
-      await toggleEnLista(String(data.id));
+      setCrearListaAbierto(false);
+      await alternarEnLista(String(data.id));
     } catch (e: any) {
       aviso(e.message || "Error al crear lista", "error");
     } finally {
@@ -118,7 +122,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
 
   if (!isOpen || !game) return null;
 
-  const coverSrc = getCoverUrl();
+  const coverSrc = obtenerPortada();
 
   return (
     <div className="listas-overlay" onClick={onClose}>
@@ -136,7 +140,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
         </div>
 
         <div className="listas-scroll">
-          {listasUsuario.length === 0 && !crearListaOpen && (
+          {listasUsuario.length === 0 && !crearListaAbierto && (
             <p className="listas-empty">No tienes listas todavía</p>
           )}
           {listasUsuario.map((lista) => {
@@ -146,7 +150,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
             return (
               <button
                 key={lista.id}
-                onClick={() => toggleEnLista(listaId)}
+                onClick={() => alternarEnLista(listaId)}
                 disabled={toggling}
                 className="listas-row"
               >
@@ -163,12 +167,12 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
         </div>
 
         <div className="listas-footer">
-          {!crearListaOpen && (
+          {!crearListaAbierto && (
             <button onClick={onClose} className="listas-btn-confirmar">
               Confirmar
             </button>
           )}
-          {crearListaOpen ? (
+          {crearListaAbierto ? (
             <div className="listas-create-form">
               <input
                 type="text"
@@ -188,7 +192,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
                   {creandoLista ? "Creando..." : "Crear lista"}
                 </button>
                 <button
-                  onClick={() => { setCrearListaOpen(false); setNuevaListaNombre(""); }}
+                  onClick={() => { setCrearListaAbierto(false); setNuevaListaNombre(""); }}
                   className="listas-btn-cancelar"
                 >
                   Cancelar
@@ -196,7 +200,7 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
               </div>
             </div>
           ) : (
-            <button onClick={() => setCrearListaOpen(true)} className="listas-nueva">
+            <button onClick={() => setCrearListaAbierto(true)} className="listas-nueva">
               <span>＋</span> Nueva lista
             </button>
           )}

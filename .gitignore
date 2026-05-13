@@ -1,6 +1,7 @@
 # Entorno
 .env
 .env.*
+credenciales.env
 
 # Dependencias
 node_modules/

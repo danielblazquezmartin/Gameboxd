@@ -1,8 +1,11 @@
+// Grid del Top 20 de juegos más vistos en Twitch + panel de filtros por género.
+// Los juegos populares pueden venir de Twitch (con box_art_url) o de IGDB (con cover.url).
+// Si el juego tiene igdb_id directo se navega a él; si no, se consulta la API Python para resolverlo.
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Filtros from "@/componentes/filtros/Filtros";
-import { normCover } from "@/lib/api";
+import { normalizarPortada } from "@/lib/api";
 import "./TopJuegos.css";
 
 export default function TopJuegos() {
@@ -58,7 +61,7 @@ export default function TopJuegos() {
                 src={
                   juego.box_art_url
                     ? juego.box_art_url.replace("{width}", "300").replace("{height}", "400")
-                    : (normCover(juego.cover?.url) || "https://via.placeholder.com/300x400")
+                    : (normalizarPortada(juego.cover?.url) || "https://via.placeholder.com/300x400")
                 }
                 alt={juego.name}
                 className="w-full h-64 object-cover opacity-80 group-hover:opacity-100 transition-opacity"

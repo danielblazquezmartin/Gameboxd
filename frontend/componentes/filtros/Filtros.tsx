@@ -1,10 +1,12 @@
-﻿"use client";
+﻿// Panel de filtros por género/categoría para el Top de juegos.
+// Al seleccionar un filtro llama a /api/juegos/genero/:id o /api/juegos/novedades
+// y devuelve los resultados al padre vía onFiltrar(). Si se selecciona el mismo filtro activo, se limpia.
+// El tipo puede ser 'genres' (ID de género IGDB) o 'themes' (ID de theme IGDB).
+"use client";
 
 import { useState } from "react";
 import "./filtros.css";
 
-// tipo "themes" usa el endpoint de IGDB themes (tema narrativo)
-// tipo "genres" usa el endpoint de IGDB genres (mecánica de juego)
 const GENEROS = [
   { id: 0,  nombre: "Novedades",   tipo: "novedades" },
   { id: 1,  nombre: "Acción",      tipo: "themes"  }, // IGDB theme 1 = Action

@@ -1,4 +1,7 @@
-﻿"use client";
+"use client";
+// Página de búsqueda dedicada (ruta /buscar).
+// Permite buscar juegos vía IGDB o usuarios por nombre.
+// Desde los resultados de usuarios se puede seguir/dejar de seguir directamente.
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/componentes/BarNav/BarNav";
@@ -6,41 +9,44 @@ import LoginModal from "@/componentes/LoginModal/LoginModal";
 
 type Tab = "juegos" | "usuarios";
 
-export default function BuscarPage() {
+export default function PaginaBuscar() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [usuario, setUsuario] = useState<any>(null);
   const [tab, setTab] = useState<Tab>("juegos");
-  const [query, setQuery] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(false);
 
   const [juegos, setJuegos] = useState<any[]>([]);
   const [usuarios, setUsuarios] = useState<any[]>([]);
+  // Set con los IDs de usuarios a los que el usuario logueado ya sigue
   const [siguiendo, setSiguiendo] = useState<Set<number>>(new Set());
 
   useEffect(() => {
-    const saved = localStorage.getItem("user");
-    if (saved) setUser(JSON.parse(saved));
+    const guardado = localStorage.getItem("user");
+    if (guardado) setUsuario(JSON.parse(guardado));
   }, []);
 
+  // Busca juegos (IGDB) o usuarios según la pestaña activa
   const buscar = async () => {
-    if (!query.trim()) return;
+    if (!busqueda.trim()) return;
     setCargando(true);
     setJuegos([]);
     setUsuarios([]);
     try {
       if (tab === "juegos") {
-        const res = await fetch(`/api/buscar/${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/buscar/${encodeURIComponent(busqueda.trim())}`);
         const data = await res.json();
         setJuegos(Array.isArray(data) ? data : []);
       } else {
-        const res = await fetch(`/api/usuarios/buscar?q=${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/usuarios/buscar?q=${encodeURIComponent(busqueda.trim())}`);
         const data = await res.json();
         const lista = Array.isArray(data) ? data : [];
         setUsuarios(lista);
-        if (user) {
+        // Para cada usuario encontrado, comprueba si el usuario logueado ya le sigue
+        if (usuario) {
           const checks = await Promise.all(
             lista.map((u: any) =>
-              fetch(`/api/seguir/${user.id}/${u.id}`)
+              fetch(`/api/seguir/${usuario.id}/${u.id}`)
                 .then((r) => r.json())
                 .then((d) => (d.siguiendo ? u.id : null))
                 .catch(() => null)
@@ -54,33 +60,37 @@ export default function BuscarPage() {
     }
   };
 
-  const toggleSeguir = async (targetId: number) => {
-    if (!user) return;
-    const yaSigue = siguiendo.has(targetId);
+  // Alterna el seguimiento de un usuario; actualiza el Set de forma optimista
+  const alternarSeguir = async (idDestino: number) => {
+    if (!usuario) return;
+    const yaSigue = siguiendo.has(idDestino);
+    // Actualización optimista: cambia el estado antes de esperar la respuesta del servidor
     setSiguiendo((prev) => {
       const next = new Set(prev);
-      yaSigue ? next.delete(targetId) : next.add(targetId);
+      yaSigue ? next.delete(idDestino) : next.add(idDestino);
       return next;
     });
     try {
       if (yaSigue) {
-        await fetch(`/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
+        await fetch(`/api/seguir/${usuario.id}/${idDestino}`, { method: "DELETE" });
       } else {
         await fetch("/api/seguir", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ seguidor_id: user.id, seguido_id: targetId }),
+          body: JSON.stringify({ seguidor_id: usuario.id, seguido_id: idDestino }),
         });
       }
     } catch {
+      // Revertir si falla la petición
       setSiguiendo((prev) => {
         const next = new Set(prev);
-        yaSigue ? next.add(targetId) : next.delete(targetId);
+        yaSigue ? next.add(idDestino) : next.delete(idDestino);
         return next;
       });
     }
   };
 
+  // Al cambiar de pestaña se limpian los resultados anteriores
   const cambiarTab = (t: Tab) => {
     setTab(t);
     setJuegos([]);
@@ -113,8 +123,8 @@ export default function BuscarPage() {
             type="text"
             placeholder={tab === "juegos" ? "Busca un juego..." : "Busca un usuario..."}
             className="flex-1 bg-zinc-900 border border-white/5 px-5 py-3 rounded-2xl outline-none focus:border-green-500/50 text-white"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && buscar()}
           />
           <button
@@ -166,9 +176,9 @@ export default function BuscarPage() {
                 <div className="flex-1 min-w-0">
                   <p className="font-bold truncate">@{u.username}</p>
                 </div>
-                {user && user.id !== u.id && (
+                {usuario && usuario.id !== u.id && (
                   <button
-                    onClick={() => toggleSeguir(u.id)}
+                    onClick={() => alternarSeguir(u.id)}
                     className={`px-5 py-2 rounded-xl font-bold text-sm transition-all ${
                       siguiendo.has(u.id)
                         ? "bg-zinc-700 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
@@ -183,16 +193,16 @@ export default function BuscarPage() {
           </div>
         )}
 
-        {!cargando && query && juegos.length === 0 && usuarios.length === 0 && (
+        {!cargando && busqueda && juegos.length === 0 && usuarios.length === 0 && (
           <p className="text-zinc-500 text-center mt-10">No se encontraron resultados.</p>
         )}
-        {!query && (
+        {!busqueda && (
           <p className="text-zinc-600 text-center mt-10">
             {tab === "juegos" ? "Escribe el nombre de un juego y pulsa Buscar." : "Escribe el nombre de un usuario y pulsa Buscar."}
           </p>
         )}
       </main>
-      <LoginModal onLogin={(u) => setUser(u)} />
+      <LoginModal onLogin={(u) => setUsuario(u)} />
     </div>
   );
 }

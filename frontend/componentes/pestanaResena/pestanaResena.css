@@ -118,7 +118,7 @@
   letter-spacing: 0.05em;
 }
 
-.stars {
+.estrellas-selector {
   display: flex;
   gap: 0.75rem;
   justify-content: center;
@@ -230,8 +230,8 @@ textarea:focus {
   box-shadow: none;
 }
 
-/* ===== HALF STARS ===== */
-.star-interactive {
+/* ── Medias estrellas interactivas ── */
+.estrella-interactiva {
   position: relative;
   display: inline-block;
   font-size: 2.5rem;
@@ -241,15 +241,15 @@ textarea:focus {
   line-height: 1;
 }
 
-.star-interactive:hover { transform: scale(1.15); }
+.estrella-interactiva:hover { transform: scale(1.15); }
 
-.star-bg-el {
+.estrella-fondo {
   color: #52525b;
   display: block;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
 }
 
-.star-fg-el {
+.estrella-relleno {
   position: absolute;
   top: 0;
   left: 0;
@@ -333,6 +333,39 @@ textarea:focus {
   margin-top: 0.35rem;
 }
 
+.fecha-section {
+  margin-bottom: 1.25rem;
+}
+
+.fecha-section label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: #e4e4e7;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fecha-input {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  color: #ffffff;
+  transition: all 0.3s ease;
+  color-scheme: dark;
+}
+
+.fecha-input:focus {
+  outline: none;
+  border-color: #22c55e;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+}
+
 .insufficient { color: #ef4444; }
 .sufficient { color: #22c55e; }
 
@@ -348,8 +381,7 @@ textarea:focus {
     height: 120px;
   }
   .modal-header h2 { font-size: 1.1rem; }
-  .star { font-size: 2rem; }
-  .star-interactive { font-size: 2rem; }
-  .stars { gap: 0.4rem; }
+  .estrella-interactiva { font-size: 2rem; }
+  .estrellas-selector { gap: 0.4rem; }
   .modal-header { margin-bottom: 1.25rem; }
 }

@@ -1,4 +1,4 @@
-.toast-container {
+.avisos-contenedor {
   position: fixed;
   bottom: 1.5rem;
   left: 50%;
@@ -11,24 +11,24 @@
   pointer-events: none;
 }
 
-.toast {
+.aviso {
   pointer-events: auto;
   padding: 0.75rem 1.4rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;
   font-weight: 600;
   box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  animation: toastIn 0.2s ease, toastOut 0.3s ease 2.7s forwards;
+  animation: avisoEntrar 0.2s ease, avisoSalir 0.3s ease 2.7s forwards;
   max-width: 90vw;
   white-space: normal;
   text-align: center;
 }
 
-.toast--success { background: #22c55e; color: #000; }
-.toast--error   { background: #ef4444; color: #fff; }
-.toast--info    { background: #27272a; color: #e4e4e7; border: 1px solid rgba(255,255,255,0.08); }
+.aviso--exito  { background: #22c55e; color: #000; }
+.aviso--error  { background: #ef4444; color: #fff; }
+.aviso--info   { background: #27272a; color: #e4e4e7; border: 1px solid rgba(255,255,255,0.08); }
 
-.toast-confirm {
+.aviso-confirmacion {
   pointer-events: auto;
   background: #18181b;
   border: 1px solid rgba(255,255,255,0.12);
@@ -39,21 +39,21 @@
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  animation: toastIn 0.2s ease;
+  animation: avisoEntrar 0.2s ease;
 }
 
-.toast-confirm-msg {
+.aviso-confirmacion-msg {
   font-size: 0.875rem;
   color: #e4e4e7;
   text-align: center;
 }
 
-.toast-confirm-btns {
+.aviso-confirmacion-botones {
   display: flex;
   gap: 0.5rem;
 }
 
-.toast-confirm-ok {
+.aviso-confirmacion-ok {
   background: #ef4444;
   color: #fff;
   border: none;
@@ -64,9 +64,9 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.toast-confirm-ok:hover { background: #dc2626; }
+.aviso-confirmacion-ok:hover { background: #dc2626; }
 
-.toast-confirm-cancel {
+.aviso-confirmacion-cancelar {
   background: #27272a;
   color: #a1a1aa;
   border: none;
@@ -77,13 +77,13 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.toast-confirm-cancel:hover { background: #3f3f46; }
+.aviso-confirmacion-cancelar:hover { background: #3f3f46; }
 
-@keyframes toastIn {
+@keyframes avisoEntrar {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-@keyframes toastOut {
+@keyframes avisoSalir {
   from { opacity: 1; }
   to   { opacity: 0; }
 }

@@ -1,42 +1,46 @@
-﻿'use client';
+// Modal de reseña y valoración.
+// Permite puntuar un juego de 0.5 a 5★ con medias estrellas y escribir opcionalmente un texto.
+// Al abrirse registra el juego en la biblioteca si no estaba (POST /favoritos) y precarga la reseña
+// existente para que el formulario funcione igual para crear que para editar.
+'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
 import { aviso } from '@/lib/aviso';
 import './pestanaResena.css';
 
 interface PestanaResenaProps {
-  gameId: string;
-  gameTitle: string;
-  gameCover: string;
+  igdbId: string;
+  tituloJuego: string;
+  portadaJuego: string;
   usuarioId: string;
-  isOpen: boolean;
+  abierto: boolean;
   onClose: () => void;
   onSubmit: () => void;
 }
 
-function HalfStarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const display = hovered ?? value;
+function CalificadorEstrellas({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [resaltado, setResaltado] = useState<number | null>(null);
+  const muestra = resaltado ?? value;
 
-  const getVal = (e: React.MouseEvent<HTMLSpanElement>, star: number) => {
+  const calcularValor = (e: MouseEvent<HTMLSpanElement>, star: number) => {
     const rect = e.currentTarget.getBoundingClientRect();
     return e.clientX - rect.left < rect.width / 2 ? star - 0.5 : star;
   };
 
   return (
-    <div className="stars" onMouseLeave={() => setHovered(null)}>
+    <div className="estrellas-selector" onMouseLeave={() => setResaltado(null)}>
       {[1, 2, 3, 4, 5].map((s) => {
-        const full = display >= s;
-        const half = !full && display >= s - 0.5;
+        const full = muestra >= s;
+        const half = !full && muestra >= s - 0.5;
         return (
           <span
             key={s}
-            className="star-interactive"
-            onMouseMove={(e) => setHovered(getVal(e, s))}
-            onClick={(e) => onChange(getVal(e, s))}
+            className="estrella-interactiva"
+            onMouseMove={(e) => setResaltado(calcularValor(e, s))}
+            onClick={(e) => onChange(calcularValor(e, s))}
           >
-            <span className="star-bg-el">★</span>
-            <span className="star-fg-el" style={{ width: full ? '100%' : half ? '50%' : '0%' }}>★</span>
+            <span className="estrella-fondo">★</span>
+            <span className="estrella-relleno" style={{ width: full ? '100%' : half ? '50%' : '0%' }}>★</span>
           </span>
         );
       })}
@@ -44,41 +48,43 @@ function HalfStarRating({ value, onChange }: { value: number; onChange: (v: numb
   );
 }
 
-const PestanaResena: React.FC<PestanaResenaProps> = ({
-  gameId, gameTitle, gameCover, usuarioId, isOpen, onClose, onSubmit
-}) => {
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState('');
+export default function PestanaResena({
+  igdbId, tituloJuego, portadaJuego, usuarioId, abierto, onClose, onSubmit
+}: PestanaResenaProps) {
+  const [puntuacion, setPuntuacion] = useState(0);
+  const [resena, setResena] = useState('');
+  const [fecha, setFecha] = useState(() => new Date().toISOString().split('T')[0]);
   const [modoResena, setModoResena] = useState(true);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [existingReview, setExistingReview] = useState<any>(null);
+  const [cargando, setCargando] = useState(false);
+  const [errorForm, setErrorForm] = useState('');
+  const [resenaExistente, setResenaExistente] = useState<any>(null);
   const [juegoId, setJuegoId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (isOpen && gameId && usuarioId) {
+    if (abierto && igdbId && usuarioId) {
       guardarJuegoYCargarResena();
     }
-  }, [isOpen, gameId, usuarioId]);
+  }, [abierto, igdbId, usuarioId]);
 
+  // Registra el juego en la biblioteca (idempotente) y precarga la reseña si ya existe
   const guardarJuegoYCargarResena = async () => {
-    setError('');
+    setErrorForm('');
     try {
       const favRes = await fetch('/api/favoritos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titulo: gameTitle, igdb_id: Number(gameId), cover_url: gameCover, usuario_id: Number(usuarioId) })
+        body: JSON.stringify({ titulo: tituloJuego, igdb_id: Number(igdbId), cover_url: portadaJuego, usuario_id: Number(usuarioId) })
       });
       if (favRes.status === 401) {
         localStorage.removeItem("user");
         window.dispatchEvent(new CustomEvent("userChanged"));
-        setError("Sesión expirada. Por favor, inicia sesión de nuevo.");
+        setErrorForm("Sesión expirada. Por favor, inicia sesión de nuevo.");
         onClose();
         return;
       }
       const favData = await favRes.json();
       if (!favRes.ok || !favData.id) {
-        setError("No se pudo sincronizar el ID del juego.");
+        setErrorForm("No se pudo sincronizar el ID del juego.");
         return;
       }
       setJuegoId(favData.id);
@@ -86,53 +92,55 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
       if (resenaRes.ok) {
         const data = await resenaRes.json();
         if (data?.puntuacion) {
-          setExistingReview(data);
-          setRating(data.puntuacion);
+          setResenaExistente(data);
+          setPuntuacion(data.puntuacion);
           const tieneTexto = data.resena?.trim().length > 0;
-          setReview(tieneTexto ? data.resena : '');
+          setResena(tieneTexto ? data.resena : '');
           setModoResena(tieneTexto);
+          if (data.fecha_creada) setFecha(data.fecha_creada.split('T')[0]);
         }
       }
-    } catch (err) {
-      setError("Error de conexión al servidor local.");
+    } catch {
+      setErrorForm("Error de conexión al servidor local.");
     }
   };
 
-  const handleSubmit = async () => {
-    if (rating === 0) { setError('Por favor, selecciona una puntuación.'); return; }
-    if (modoResena && review.length < 30) { setError('La reseña debe tener al menos 30 caracteres.'); return; }
-    if (!juegoId) { setError('Error: El juego no está registrado.'); return; }
-    setLoading(true);
-    setError('');
+  const enviar = async () => {
+    if (puntuacion === 0) { setErrorForm('Por favor, selecciona una puntuación.'); return; }
+    if (modoResena && resena.length < 30) { setErrorForm('La reseña debe tener al menos 30 caracteres.'); return; }
+    if (!juegoId) { setErrorForm('Error: El juego no está registrado.'); return; }
+    setCargando(true);
+    setErrorForm('');
     try {
-      const response = await fetch('/api/resenas', {
+      const respuesta = await fetch('/api/resenas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usuario_id: Number(usuarioId), juego_id: Number(juegoId), puntuacion: rating, resena: modoResena ? review : '' })
+        body: JSON.stringify({ usuario_id: Number(usuarioId), juego_id: Number(juegoId), puntuacion, resena: modoResena ? resena : '', fecha })
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Error al guardar');
-      fetch(`/api/pendientes/${usuarioId}/${gameId}`, { method: 'DELETE' }).catch(() => {});
-      aviso(existingReview ? '¡Actualizado!' : modoResena ? '¡Reseña publicada!' : '¡Puntuación guardada!', 'success');
+      const resultado = await respuesta.json();
+      if (!respuesta.ok) throw new Error(resultado.error || 'Error al guardar');
+      // Elimina el pendiente si existía (fallo silencioso si no existe)
+      fetch(`/api/pendientes/${usuarioId}/${igdbId}`, { method: 'DELETE' }).catch(() => {});
+      aviso(resenaExistente ? '¡Actualizado!' : modoResena ? '¡Reseña publicada!' : '¡Puntuación guardada!', 'success');
       onSubmit();
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Error al conectar.');
+      setErrorForm(err.message || 'Error al conectar.');
     } finally {
-      setLoading(false);
+      setCargando(false);
     }
   };
 
-  if (!isOpen) return null;
+  if (!abierto) return null;
 
   return (
     <div className="modal-overlay">
       <div className="modal-content">
         <button className="close-btn" onClick={onClose}>&times;</button>
         <div className="modal-header">
-          {gameCover && <img src={gameCover} alt={gameTitle} className="modal-cover" />}
-          <h2>{gameTitle}</h2>
-          {existingReview && <p className="edit-indicator">✏️ Editando valoración guardada</p>}
+          {portadaJuego && <img src={portadaJuego} alt={tituloJuego} className="modal-cover" />}
+          <h2>{tituloJuego}</h2>
+          {resenaExistente && <p className="edit-indicator">✏️ Editando valoración guardada</p>}
         </div>
 
         <div className="modo-toggle">
@@ -141,34 +149,44 @@ const PestanaResena: React.FC<PestanaResenaProps> = ({
         </div>
 
         <div className="rating-section">
-          <label>Puntuación {rating > 0 && <span className="rating-value">{rating} ★</span>}</label>
-          <HalfStarRating value={rating} onChange={setRating} />
+          <label>Puntuación {puntuacion > 0 && <span className="rating-value">{puntuacion} ★</span>}</label>
+          <CalificadorEstrellas value={puntuacion} onChange={setPuntuacion} />
         </div>
 
         {modoResena ? (
           <div className="review-section">
-            <label htmlFor="review">Tu opinión</label>
-            <textarea id="review" value={review} onChange={(e) => setReview(e.target.value)} placeholder="Mínimo 30 caracteres..." />
+            <label htmlFor="resena">Tu opinión</label>
+            <textarea id="resena" value={resena} onChange={(e) => setResena(e.target.value)} placeholder="Mínimo 30 caracteres..." />
             <div className="review-footer">
-              <span className={`char-count ${review.length < 30 ? 'insufficient' : 'sufficient'}`}>{review.length}/30 caracteres</span>
+              <span className={`char-count ${resena.length < 30 ? 'insufficient' : 'sufficient'}`}>{resena.length}/30 caracteres</span>
             </div>
           </div>
         ) : (
           <p className="solo-puntuar-hint">Solo se guardará la puntuación. No aparecerá en el diario.</p>
         )}
 
-        {error && <div className="error-message-box">{error}</div>}
+        <div className="fecha-section">
+          <label htmlFor="fecha">Fecha</label>
+          <input
+            id="fecha"
+            type="date"
+            value={fecha}
+            max={new Date().toISOString().split('T')[0]}
+            onChange={(e) => setFecha(e.target.value)}
+            className="fecha-input"
+          />
+        </div>
+
+        {errorForm && <div className="error-message-box">{errorForm}</div>}
 
         <button
           className="submit-btn"
-          onClick={handleSubmit}
-          disabled={loading || rating === 0 || (modoResena && review.length < 30)}
+          onClick={enviar}
+          disabled={cargando || puntuacion === 0 || (modoResena && resena.length < 30)}
         >
-          {loading ? 'Guardando...' : existingReview ? 'Actualizar' : modoResena ? 'Publicar reseña' : 'Guardar puntuación'}
+          {cargando ? 'Guardando...' : resenaExistente ? 'Actualizar' : modoResena ? 'Publicar reseña' : 'Guardar puntuación'}
         </button>
       </div>
     </div>
   );
-};
-
-export default PestanaResena;
+}

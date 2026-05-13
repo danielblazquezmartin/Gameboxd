@@ -1,9 +1,14 @@
-﻿"use client";
+// Buscador principal de la página de inicio.
+// Busca en paralelo juegos (IGDB) y usuarios por nombre.
+// Muestra pestañas para alternar entre resultados; la pestaña activa se elige según qué tipo tuvo más resultados.
+// Si el juego viene del top de Twitch (box_art_url), resuelve el igdb_id antes de navegar.
+"use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { normCover } from "@/lib/api";
+import { normalizarPortada } from "@/lib/api";
+import { aviso } from "@/lib/aviso";
 
-type SearchTab = "videojuegos" | "usuarios";
+type TipoBusqueda = "videojuegos" | "usuarios";
 
 interface Props {
   user: any;
@@ -12,18 +17,12 @@ interface Props {
 export default function Buscador({ user }: Props) {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
-  const [buscandoGames, setBuscandoGames] = useState(false);
+  const [buscando, setBuscando] = useState(false);
   const [hasBuscado, setHasBuscado] = useState(false);
-  const [searchTab, setSearchTab] = useState<SearchTab>("videojuegos");
+  const [pestana, setPestana] = useState<TipoBusqueda>("videojuegos");
   const [resultadosJuegos, setResultadosJuegos] = useState<any[]>([]);
   const [resultadosUsuarios, setResultadosUsuarios] = useState<any[]>([]);
-  const [siguiendoSearch, setSiguiendoSearch] = useState<Set<number>>(new Set());
-  const [sinSesion, setSinSesion] = useState(false);
-
-  const requiereLogin = () => {
-    setSinSesion(true);
-    setTimeout(() => setSinSesion(false), 3000);
-  };
+  const [siguiendoBusqueda, setSiguiendoSearch] = useState<Set<number>>(new Set());
 
   const abrirDetalle = async (juego: any) => {
     if (juego.box_art_url) {
@@ -43,23 +42,23 @@ export default function Buscador({ user }: Props) {
 
   const buscarTodo = async () => {
     if (!busqueda.trim()) return;
-    setBuscandoGames(true);
+    setBuscando(true);
     setHasBuscado(true);
     setResultadosJuegos([]);
     setResultadosUsuarios([]);
     try {
-      const [gamesRes, usersRes] = await Promise.all([
+      const [resJuegos, resUsuarios] = await Promise.all([
         fetch(`/api/buscar/${encodeURIComponent(busqueda.trim())}`),
         fetch(`/api/usuarios/buscar?q=${encodeURIComponent(busqueda.trim())}`),
       ]);
-      const games = await gamesRes.json();
-      const users = await usersRes.json();
-      const listaJuegos = Array.isArray(games) ? games : [];
-      const listaUsuarios = Array.isArray(users) ? users : [];
+      const juegos = await resJuegos.json();
+      const usuarios = await resUsuarios.json();
+      const listaJuegos = Array.isArray(juegos) ? juegos : [];
+      const listaUsuarios = Array.isArray(usuarios) ? usuarios : [];
       setResultadosJuegos(listaJuegos);
       setResultadosUsuarios(listaUsuarios);
-      if (listaJuegos.length > 0) setSearchTab("videojuegos");
-      else if (listaUsuarios.length > 0) setSearchTab("usuarios");
+      if (listaJuegos.length > 0) setPestana("videojuegos");
+      else if (listaUsuarios.length > 0) setPestana("usuarios");
       if (user && listaUsuarios.length > 0) {
         const checks = await Promise.all(
           listaUsuarios.map((u: any) =>
@@ -75,32 +74,32 @@ export default function Buscador({ user }: Props) {
       setResultadosJuegos([]);
       setResultadosUsuarios([]);
     } finally {
-      setBuscandoGames(false);
+      setBuscando(false);
     }
   };
 
-  const toggleSeguir = async (targetId: number) => {
-    if (!user) { requiereLogin(); return; }
-    const yaSigue = siguiendoSearch.has(targetId);
+  const alternarSeguir = async (idDestino: number) => {
+    if (!user) { aviso("Por favor, inicia sesión.", "error"); return; }
+    const yaSigue = siguiendoBusqueda.has(idDestino);
     setSiguiendoSearch((prev) => {
       const next = new Set(prev);
-      yaSigue ? next.delete(targetId) : next.add(targetId);
+      yaSigue ? next.delete(idDestino) : next.add(idDestino);
       return next;
     });
     try {
       if (yaSigue) {
-        await fetch(`/api/seguir/${user.id}/${targetId}`, { method: "DELETE" });
+        await fetch(`/api/seguir/${user.id}/${idDestino}`, { method: "DELETE" });
       } else {
         await fetch("/api/seguir", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ seguidor_id: user.id, seguido_id: targetId }),
+          body: JSON.stringify({ seguidor_id: user.id, seguido_id: idDestino }),
         });
       }
     } catch {
       setSiguiendoSearch((prev) => {
         const next = new Set(prev);
-        yaSigue ? next.add(targetId) : next.delete(targetId);
+        yaSigue ? next.add(idDestino) : next.delete(idDestino);
         return next;
       });
     }
@@ -119,21 +118,21 @@ export default function Buscador({ user }: Props) {
         />
         <button
           onClick={buscarTodo}
-          disabled={buscandoGames}
+          disabled={buscando}
           className="bg-green-500 text-black px-4 md:px-8 py-2 md:py-3 rounded-xl font-bold text-sm hover:bg-green-400 disabled:opacity-60 flex-shrink-0"
         >
-          {buscandoGames ? "..." : "Buscar"}
+          {buscando ? "..." : "Buscar"}
         </button>
       </div>
 
       {hasBuscado && (
         <div className="flex gap-2 mt-6 max-w-2xl mx-auto">
-          {(["videojuegos", "usuarios"] as SearchTab[]).map((t) => (
+          {(["videojuegos", "usuarios"] as TipoBusqueda[]).map((t) => (
             <button
               key={t}
-              onClick={() => setSearchTab(t)}
+              onClick={() => setPestana(t)}
               className={`px-5 py-2 rounded-xl font-bold text-sm transition-all capitalize ${
-                searchTab === t
+                pestana === t
                   ? "bg-green-500 text-black"
                   : "bg-zinc-900 text-zinc-400 border border-white/5 hover:text-white"
               }`}
@@ -147,9 +146,9 @@ export default function Buscador({ user }: Props) {
         </div>
       )}
 
-      {hasBuscado && searchTab === "videojuegos" && (
+      {hasBuscado && pestana === "videojuegos" && (
         <div className="mt-8">
-          {resultadosJuegos.length === 0 && !buscandoGames ? (
+          {resultadosJuegos.length === 0 && !buscando ? (
             <p className="text-zinc-500 text-center">No se encontraron videojuegos.</p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -160,7 +159,7 @@ export default function Buscador({ user }: Props) {
                   onClick={() => abrirDetalle(juego)}
                 >
                   <img
-                    src={normCover(juego.cover?.url) || "https://via.placeholder.com/300x400"}
+                    src={normalizarPortada(juego.cover?.url) || "https://via.placeholder.com/300x400"}
                     alt={juego.name}
                     className="w-full h-52 object-cover group-hover:opacity-90 transition-opacity"
                   />
@@ -174,9 +173,9 @@ export default function Buscador({ user }: Props) {
         </div>
       )}
 
-      {hasBuscado && searchTab === "usuarios" && (
+      {hasBuscado && pestana === "usuarios" && (
         <div className="mt-8 flex flex-col gap-3 max-w-2xl mx-auto">
-          {resultadosUsuarios.length === 0 && !buscandoGames ? (
+          {resultadosUsuarios.length === 0 && !buscando ? (
             <p className="text-zinc-500 text-center">No se encontraron usuarios.</p>
           ) : (
             resultadosUsuarios.map((u: any) => (
@@ -201,14 +200,14 @@ export default function Buscador({ user }: Props) {
                 </p>
                 {user && user.id !== u.id && (
                   <button
-                    onClick={() => toggleSeguir(u.id)}
+                    onClick={() => alternarSeguir(u.id)}
                     className={`px-5 py-2 rounded-xl font-bold text-sm transition-all ${
-                      siguiendoSearch.has(u.id)
+                      siguiendoBusqueda.has(u.id)
                         ? "bg-zinc-700 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
                         : "bg-green-500 text-black hover:bg-green-400"
                     }`}
                   >
-                    {siguiendoSearch.has(u.id) ? "Siguiendo" : "Seguir"}
+                    {siguiendoBusqueda.has(u.id) ? "Siguiendo" : "Seguir"}
                   </button>
                 )}
               </div>
@@ -228,11 +227,6 @@ export default function Buscador({ user }: Props) {
         </div>
       )}
 
-      {sinSesion && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-zinc-900 border border-red-500/40 text-red-400 px-6 py-3 rounded-2xl font-bold text-sm z-50 shadow-xl pointer-events-none">
-          Por favor, inicia sesión.
-        </div>
-      )}
     </section>
   );
 }

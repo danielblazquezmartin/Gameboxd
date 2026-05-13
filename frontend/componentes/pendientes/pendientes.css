@@ -51,21 +51,21 @@
 }
 .pendiente-card:hover .pendiente-hint { opacity: 1; }
 
-/* ── InteractiveStars in PendienteCard ── */
-.pc-stars {
+/* ── Selector de estrellas en PendienteCard ── */
+.estrellas-selector {
   display: flex;
   gap: 4px;
   cursor: pointer;
   width: fit-content;
 }
-.pc-star-wrap {
+.estrella-wrap {
   position: relative;
   font-size: 1.8rem;
   line-height: 1;
   user-select: none;
 }
-.pc-star-bg { color: #3f3f46; display: block; }
-.pc-star-fg {
+.estrella-fondo { color: #3f3f46; display: block; }
+.estrella-relleno {
   position: absolute;
   left: 0; top: 0;
   overflow: hidden;

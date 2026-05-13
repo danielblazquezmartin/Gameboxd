@@ -1,18 +1,19 @@
+// Rutas de la lista de pendientes (watchlist).
+// Almacena juegos que el usuario quiere jugar. Se eliminan automáticamente al reseñar el juego.
 const express = require('express');
-const { mysql, dbConfig } = require('./db');
+const { withDb } = require('./db');
 const router = express.Router();
 
-const normCover = (url) => {
+// Normaliza URLs de portada que llegan sin protocolo (//images.igdb.com → https://...)
+const normalizarPortada = (url) => {
     if (!url) return '';
     return url.startsWith('//') ? 'https:' + url : url;
 };
 
-// Crear tabla pendientes si no existe
+// Crea la tabla pendientes al arrancar si no existe todavía
 (async () => {
-    let c;
     try {
-        c = await mysql.createConnection(dbConfig);
-        await c.execute(`
+        await withDb(c => c.execute(`
             CREATE TABLE IF NOT EXISTS pendientes (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 usuario_id INT NOT NULL,
@@ -22,60 +23,49 @@ const normCover = (url) => {
                 fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
                 UNIQUE KEY unique_pendiente (usuario_id, igdb_id)
             )
-        `);
+        `));
     } catch (e) { console.error('Error tabla pendientes:', e.message); }
-    finally { if (c) await c.end(); }
 })();
 
-// Obtener watchlist
+// GET /api/pendientes/:usuario_id — Lista de pendientes del usuario, ordenada por fecha descendente.
 router.get('/pendientes/:usuario_id', async (req, res) => {
-    let connection;
     try {
-        connection = await mysql.createConnection(dbConfig);
-        const [rows] = await connection.execute(
+        const [rows] = await withDb(c => c.execute(
             'SELECT * FROM pendientes WHERE usuario_id = ? ORDER BY fecha DESC',
             [req.params.usuario_id]
-        );
+        ));
         res.json(rows);
-    } catch (e) {
+    } catch {
         res.status(500).json({ error: 'Error al obtener pendientes' });
-    } finally {
-        if (connection) await connection.end();
     }
 });
 
-// Añadir a watchlist
+// POST /api/pendientes — Añade un juego a la lista de pendientes.
+// INSERT IGNORE: no falla si el juego ya estaba en pendientes.
 router.post('/pendientes', async (req, res) => {
     const { usuario_id, igdb_id, titulo, cover_url } = req.body;
-    let connection;
     try {
-        connection = await mysql.createConnection(dbConfig);
-        await connection.execute(
+        await withDb(c => c.execute(
             'INSERT IGNORE INTO pendientes (usuario_id, igdb_id, titulo, cover_url) VALUES (?, ?, ?, ?)',
-            [usuario_id, igdb_id, titulo, normCover(cover_url)]
-        );
+            [usuario_id, igdb_id, titulo, normalizarPortada(cover_url)]
+        ));
         res.json({ mensaje: 'Añadido a pendientes' });
-    } catch (e) {
+    } catch {
         res.status(500).json({ error: 'Error al añadir pendiente' });
-    } finally {
-        if (connection) await connection.end();
     }
 });
 
-// Eliminar de watchlist
+// DELETE /api/pendientes/:usuario_id/:igdb_id — Elimina un juego de pendientes.
+// Se llama desde el frontend al reseñar un juego o al pulsar el botón de quitar pendiente.
 router.delete('/pendientes/:usuario_id/:igdb_id', async (req, res) => {
-    let connection;
     try {
-        connection = await mysql.createConnection(dbConfig);
-        await connection.execute(
+        await withDb(c => c.execute(
             'DELETE FROM pendientes WHERE usuario_id = ? AND igdb_id = ?',
             [req.params.usuario_id, req.params.igdb_id]
-        );
+        ));
         res.json({ mensaje: 'Eliminado de pendientes' });
-    } catch (e) {
+    } catch {
         res.status(500).json({ error: 'Error al eliminar pendiente' });
-    } finally {
-        if (connection) await connection.end();
     }
 });
 

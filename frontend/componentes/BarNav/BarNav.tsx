@@ -1,4 +1,8 @@
-﻿"use client";
+// Barra de navegación global.
+// Lee la sesión de localStorage y escucha los eventos 'userChanged' y 'userLoggedIn'
+// para actualizarse sin recargar la página.
+// Sondea las notificaciones no leídas cada 30 segundos para mantener el badge actualizado.
+"use client";
 
 import "./BarNav.css";
 import Link from "next/link";
@@ -6,55 +10,52 @@ import { useEffect, useState } from "react";
 import AmigosModal from "@/componentes/amigos/AmigosModal";
 
 export default function Navbar() {
-  const [user, setUser] = useState<any>(null);
-  const [amigosOpen, setAmigosOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [usuario, setUsuario] = useState<any>(null);
+  const [amigosAbierto, setAmigosAbierto] = useState(false);
+  const [conteoNoLeidas, setConteoNoLeidas] = useState(0);
 
   useEffect(() => {
-    const syncUser = () => {
-      const saved = localStorage.getItem("user");
-      if (saved) {
-        try { setUser(JSON.parse(saved)); }
-        catch { localStorage.removeItem("user"); setUser(null); }
+    const sincronizarUsuario = () => {
+      const guardado = localStorage.getItem("user");
+      if (guardado) {
+        try { setUsuario(JSON.parse(guardado)); }
+        catch { localStorage.removeItem("user"); setUsuario(null); }
       } else {
-        setUser(null);
-        setUnreadCount(0);
+        setUsuario(null);
+        setConteoNoLeidas(0);
       }
     };
-    syncUser();
-    window.addEventListener("userChanged", syncUser);
-    window.addEventListener("userLoggedIn", syncUser);
+    sincronizarUsuario();
+    window.addEventListener("userChanged", sincronizarUsuario);
+    window.addEventListener("userLoggedIn", sincronizarUsuario);
     return () => {
-      window.removeEventListener("userChanged", syncUser);
-      window.removeEventListener("userLoggedIn", syncUser);
+      window.removeEventListener("userChanged", sincronizarUsuario);
+      window.removeEventListener("userLoggedIn", sincronizarUsuario);
     };
   }, []);
 
   useEffect(() => {
-    if (!user) return;
-    const fetchCount = async () => {
+    if (!usuario) return;
+    const cargarConteo = async () => {
       try {
-        const res = await fetch(`/api/notificaciones/count/${user.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setUnreadCount(data.count || 0);
-        }
+        const res = await fetch(`/api/notificaciones/count/${usuario.id}`);
+        if (res.ok) setConteoNoLeidas((await res.json()).count || 0);
       } catch {}
     };
-    fetchCount();
-    const interval = setInterval(fetchCount, 30000);
-    return () => clearInterval(interval);
-  }, [user]);
+    cargarConteo();
+    const intervalo = setInterval(cargarConteo, 30000);
+    return () => clearInterval(intervalo);
+  }, [usuario]);
 
   const cerrarSesion = () => {
     localStorage.removeItem("user");
-    setUser(null);
+    setUsuario(null);
     window.location.href = "/";
   };
 
   const abrirAmigos = () => {
-    setAmigosOpen(true);
-    setUnreadCount(0);
+    setAmigosAbierto(true);
+    setConteoNoLeidas(0);
   };
 
   return (
@@ -70,18 +71,18 @@ export default function Navbar() {
             Descubrir
           </Link>
 
-          {user ? (
+          {usuario ? (
             <div className="nav-user-section">
               <span className="nav-user-badge">
-                @{user.username?.toLowerCase()}
+                @{usuario.username?.toLowerCase()}
               </span>
               <Link href="/perfil" className="nav-btn-profile">
                 Mi Perfil
               </Link>
               <button className="nav-btn-amigos" onClick={abrirAmigos}>
                 Social
-                {unreadCount > 0 && (
-                  <span className="nav-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                {conteoNoLeidas > 0 && (
+                  <span className="nav-badge">{conteoNoLeidas > 9 ? "9+" : conteoNoLeidas}</span>
                 )}
               </button>
               <button onClick={cerrarSesion} className="nav-btn-logout">
@@ -102,8 +103,8 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {amigosOpen && user && (
-        <AmigosModal userId={user.id} onClose={() => setAmigosOpen(false)} />
+      {amigosAbierto && usuario && (
+        <AmigosModal userId={usuario.id} onClose={() => setAmigosAbierto(false)} />
       )}
     </>
   );

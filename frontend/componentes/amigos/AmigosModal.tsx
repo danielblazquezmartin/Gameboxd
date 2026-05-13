@@ -1,10 +1,13 @@
-﻿"use client";
+// Modal social con tres pestañas: Siguiendo, Seguidores y Notificaciones.
+// Al abrir la pestaña de Notificaciones marca todas como leídas automáticamente.
+// Las notificaciones de tipo 'nueva_resena' son clicables y navegan al juego correspondiente.
+"use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import "./amigos.css";
 
-type ATab = "siguiendo" | "seguidores" | "notificaciones";
+type PestanaSocial = "siguiendo" | "seguidores" | "notificaciones";
 
 interface Usuario {
   id: number;
@@ -12,7 +15,7 @@ interface Usuario {
   foto_perfil: string | null;
 }
 
-interface Notif {
+interface Notificacion {
   id: number;
   tipo: "nuevo_seguidor" | "nueva_resena";
   datos: any;
@@ -22,144 +25,135 @@ interface Notif {
 
 export default function AmigosModal({ userId, onClose }: { userId: number; onClose: () => void }) {
   const router = useRouter();
-  const [tab, setTab] = useState<ATab>("siguiendo");
+  const [pestana, setPestana] = useState<PestanaSocial>("siguiendo");
 
   const [siguiendo, setSiguiendo] = useState<Usuario[]>([]);
   const [seguidores, setSeguidores] = useState<Usuario[]>([]);
-  const [notifs, setNotifs] = useState<Notif[]>([]);
-
-  const [loadingSig, setLoadingSig] = useState(true);
-  const [loadingSeg, setLoadingSeg] = useState(true);
-  const [loadingNotif, setLoadingNotif] = useState(true);
+  const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    cargarSiguiendo();
-    cargarSeguidores();
-    cargarNotificaciones();
+    cargar();
   }, [userId]);
 
-  const cargarSiguiendo = async () => {
-    setLoadingSig(true);
+  // Carga en paralelo siguiendo, seguidores y notificaciones para reducir el tiempo de espera
+  const cargar = async () => {
+    setCargando(true);
     try {
-      const res = await fetch(`/api/seguidos/${userId}`);
-      if (res.ok) setSiguiendo(await res.json());
-    } finally { setLoadingSig(false); }
-  };
-
-  const cargarSeguidores = async () => {
-    setLoadingSeg(true);
-    try {
-      const res = await fetch(`/api/seguidores/${userId}`);
-      if (res.ok) setSeguidores(await res.json());
-    } finally { setLoadingSeg(false); }
-  };
-
-  const cargarNotificaciones = async () => {
-    setLoadingNotif(true);
-    try {
-      const res = await fetch(`/api/notificaciones/${userId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setNotifs(
-          data.map((n: any) => ({
-            ...n,
-            datos: typeof n.datos === "string" ? JSON.parse(n.datos) : n.datos,
-          }))
-        );
+      const [sigRes, segRes, notifRes] = await Promise.all([
+        fetch(`/api/seguidos/${userId}`),
+        fetch(`/api/seguidores/${userId}`),
+        fetch(`/api/notificaciones/${userId}`),
+      ]);
+      if (sigRes.ok) setSiguiendo(await sigRes.json());
+      if (segRes.ok) setSeguidores(await segRes.json());
+      if (notifRes.ok) {
+        const data = await notifRes.json();
+        // Los datos de notificación pueden llegar como string JSON desde la BD
+        setNotificaciones(data.map((n: any) => ({
+          ...n,
+          datos: typeof n.datos === "string" ? JSON.parse(n.datos) : n.datos,
+        })));
       }
-    } finally { setLoadingNotif(false); }
+    } finally {
+      setCargando(false);
+    }
   };
 
+  // Marca todas las notificaciones como leídas: se llama al abrir la pestaña de notificaciones
   const marcarLeidas = async () => {
     try {
       await fetch(`/api/notificaciones/leidas/todas/${userId}`, { method: "PUT" });
-      setNotifs((prev) => prev.map((n) => ({ ...n, leida: 1 })));
+      setNotificaciones((prev) => prev.map((n) => ({ ...n, leida: 1 })));
     } catch {}
   };
 
-  const borrarNotif = async (e: React.MouseEvent, id: number) => {
+  // e.stopPropagation() necesario porque la fila padre también es clicable (para navegar al perfil)
+  const borrarNotificacion = async (e: React.MouseEvent, id: number) => {
     e.stopPropagation();
     try {
       await fetch(`/api/notificaciones/${id}`, { method: "DELETE" });
-      setNotifs((prev) => prev.filter((n) => n.id !== id));
+      setNotificaciones((prev) => prev.filter((n) => n.id !== id));
     } catch {}
   };
 
   const borrarTodas = async () => {
     try {
       await fetch(`/api/notificaciones/todas/${userId}`, { method: "DELETE" });
-      setNotifs([]);
+      setNotificaciones([]);
     } catch {}
   };
 
-  const dejarDeSeguir = async (e: React.MouseEvent, targetId: number) => {
+  // e.stopPropagation() para no propagar al onClick de la fila padre
+  const dejarDeSeguir = async (e: React.MouseEvent, idDestino: number) => {
     e.stopPropagation();
     try {
-      await fetch(`/api/seguir/${userId}/${targetId}`, { method: "DELETE" });
-      setSiguiendo((prev) => prev.filter((u) => u.id !== targetId));
+      await fetch(`/api/seguir/${userId}/${idDestino}`, { method: "DELETE" });
+      setSiguiendo((prev) => prev.filter((u) => u.id !== idDestino));
     } catch {}
   };
 
+  // Cierra el modal al navegar para que no quede superpuesto sobre la página de destino
   const irAPerfil = (id: number) => {
     router.push(`/usuario/${id}`);
     onClose();
   };
 
-  const unread = notifs.filter((n) => !n.leida).length;
+  const noLeidas = notificaciones.filter((n) => !n.leida).length;
 
-  const formatFecha = (f: string) => {
+  const formatearFecha = (f: string) => {
     try {
       return new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
     } catch { return f; }
   };
 
   return (
-    <div className="am-overlay" onClick={onClose}>
-      <div className="am-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="am-header">
-          <h2 className="am-title">Social</h2>
-          <button className="am-close" onClick={onClose}>✕</button>
+    <div className="social-overlay" onClick={onClose}>
+      <div className="social-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="social-cabecera">
+          <h2 className="social-titulo">Social</h2>
+          <button className="social-cerrar" onClick={onClose}>✕</button>
         </div>
 
-        <div className="am-tabs">
+        <div className="social-pestanas">
           <button
-            className={`am-tab ${tab === "siguiendo" ? "active" : ""}`}
-            onClick={() => setTab("siguiendo")}
+            className={`social-pestana ${pestana === "siguiendo" ? "activa" : ""}`}
+            onClick={() => setPestana("siguiendo")}
           >
-            Siguiendo <span className="am-tab-count">{siguiendo.length}</span>
+            Siguiendo <span className="social-conteo">{siguiendo.length}</span>
           </button>
           <button
-            className={`am-tab ${tab === "seguidores" ? "active" : ""}`}
-            onClick={() => setTab("seguidores")}
+            className={`social-pestana ${pestana === "seguidores" ? "activa" : ""}`}
+            onClick={() => setPestana("seguidores")}
           >
-            Seguidores <span className="am-tab-count">{seguidores.length}</span>
+            Seguidores <span className="social-conteo">{seguidores.length}</span>
           </button>
           <button
-            className={`am-tab ${tab === "notificaciones" ? "active" : ""}`}
+            className={`social-pestana ${pestana === "notificaciones" ? "activa" : ""}`}
             onClick={() => {
-              setTab("notificaciones");
-              if (unread > 0) marcarLeidas();
+              setPestana("notificaciones");
+              if (noLeidas > 0) marcarLeidas();
             }}
           >
-            Notificaciones {unread > 0 && <span className="am-tab-badge">{unread}</span>}
+            Notificaciones {noLeidas > 0 && <span className="social-badge">{noLeidas}</span>}
           </button>
         </div>
 
-        <div className="am-body">
-          {tab === "siguiendo" && (
-            loadingSig ? <p className="am-empty">Cargando...</p> :
-            siguiendo.length === 0 ? <p className="am-empty">No sigues a nadie todavía.</p> :
-            <div className="am-list">
+        <div className="social-cuerpo">
+          {pestana === "siguiendo" && (
+            cargando ? <p className="social-vacio">Cargando...</p> :
+            siguiendo.length === 0 ? <p className="social-vacio">No sigues a nadie todavía.</p> :
+            <div className="social-lista">
               {siguiendo.map((u) => (
-                <div key={u.id} className="am-user-row" onClick={() => irAPerfil(u.id)}>
-                  <div className="am-avatar">
+                <div key={u.id} className="social-usuario" onClick={() => irAPerfil(u.id)}>
+                  <div className="social-avatar">
                     {u.foto_perfil
                       ? <img src={u.foto_perfil} alt={u.username} />
                       : <span>{u.username[0]?.toUpperCase()}</span>}
                   </div>
-                  <span className="am-username">@{u.username}</span>
+                  <span className="social-nombre">@{u.username}</span>
                   <button
-                    className="am-action-btn am-action-unfollow"
+                    className="social-accion social-accion--dejar"
                     onClick={(e) => dejarDeSeguir(e, u.id)}
                   >
                     Dejar de seguir
@@ -169,38 +163,38 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             </div>
           )}
 
-          {tab === "seguidores" && (
-            loadingSeg ? <p className="am-empty">Cargando...</p> :
-            seguidores.length === 0 ? <p className="am-empty">Nadie te sigue todavía.</p> :
-            <div className="am-list">
+          {pestana === "seguidores" && (
+            cargando ? <p className="social-vacio">Cargando...</p> :
+            seguidores.length === 0 ? <p className="social-vacio">Nadie te sigue todavía.</p> :
+            <div className="social-lista">
               {seguidores.map((u) => (
-                <div key={u.id} className="am-user-row" onClick={() => irAPerfil(u.id)}>
-                  <div className="am-avatar">
+                <div key={u.id} className="social-usuario" onClick={() => irAPerfil(u.id)}>
+                  <div className="social-avatar">
                     {u.foto_perfil
                       ? <img src={u.foto_perfil} alt={u.username} />
                       : <span>{u.username[0]?.toUpperCase()}</span>}
                   </div>
-                  <span className="am-username">@{u.username}</span>
+                  <span className="social-nombre">@{u.username}</span>
                 </div>
               ))}
             </div>
           )}
 
-          {tab === "notificaciones" && (
-            loadingNotif ? (
-              <p className="am-empty">Cargando...</p>
-            ) : notifs.length === 0 ? (
-              <p className="am-empty">Sin notificaciones aún.</p>
+          {pestana === "notificaciones" && (
+            cargando ? (
+              <p className="social-vacio">Cargando...</p>
+            ) : notificaciones.length === 0 ? (
+              <p className="social-vacio">Sin notificaciones aún.</p>
             ) : (
               <>
-                <div className="am-notif-toolbar">
-                  <button className="am-clear-btn" onClick={borrarTodas}>Borrar todas</button>
+                <div className="notif-barra">
+                  <button className="notif-borrar-todo" onClick={borrarTodas}>Borrar todas</button>
                 </div>
-                <div className="am-list">
-                  {notifs.map((n) => (
+                <div className="social-lista">
+                  {notificaciones.map((n) => (
                     <div
                       key={n.id}
-                      className={`am-notif-row ${!n.leida ? "unread" : ""}`}
+                      className={`notif-fila ${!n.leida ? "no-leida" : ""}`}
                       style={n.tipo === "nueva_resena" && n.datos.igdb_id ? { cursor: "pointer" } : undefined}
                       onClick={() => {
                         if (n.tipo === "nueva_resena" && n.datos.igdb_id) {
@@ -209,7 +203,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                         }
                       }}
                     >
-                      <div className="am-avatar">
+                      <div className="social-avatar">
                         {(n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar) ? (
                           <img
                             src={n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar}
@@ -224,7 +218,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                           </span>
                         )}
                       </div>
-                      <div className="am-notif-text">
+                      <div className="notif-texto">
                         {n.tipo === "nuevo_seguidor" ? (
                           <p><strong>@{n.datos.seguidor_username}</strong> ha empezado a seguirte</p>
                         ) : (
@@ -233,10 +227,10 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                             <strong>{n.datos.juego_titulo}</strong>
                           </p>
                         )}
-                        <span className="am-notif-fecha">{formatFecha(n.fecha)}</span>
+                        <span className="notif-fecha">{formatearFecha(n.fecha)}</span>
                       </div>
-                      {!n.leida && <span className="am-unread-dot" />}
-                      <button className="am-notif-delete" onClick={(e) => borrarNotif(e, n.id)}>✕</button>
+                      {!n.leida && <span className="notif-punto" />}
+                      <button className="notif-borrar" onClick={(e) => borrarNotificacion(e, n.id)}>✕</button>
                     </div>
                   ))}
                 </div>

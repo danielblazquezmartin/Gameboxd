@@ -11,6 +11,8 @@ CREATE DATABASE IF NOT EXISTS gameboxd
 
 USE gameboxd;
 
+DROP TABLE IF EXISTS `bloqueados`;
+
 -- ── Usuarios ──────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS `usuarios` (
   `id`             int(11)      NOT NULL AUTO_INCREMENT,
@@ -106,16 +108,6 @@ CREATE TABLE IF NOT EXISTS `seguidores` (
   `fecha`       datetime DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique_follow` (`seguidor_id`, `seguido_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- ── Social: bloqueados ────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS `bloqueados` (
-  `id`            int(11)  NOT NULL AUTO_INCREMENT,
-  `bloqueador_id` int(11)  NOT NULL,
-  `bloqueado_id`  int(11)  NOT NULL,
-  `fecha`         datetime DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `unique_bloqueo` (`bloqueador_id`, `bloqueado_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ── Notificaciones ────────────────────────────────────────────────────────────

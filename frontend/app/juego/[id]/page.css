@@ -1,12 +1,12 @@
-.gd-root {
+.pagina-juego {
   min-height: 100vh;
   background: #09090b;
   color: #fff;
   padding: 1.5rem 1.5rem 0;
 }
 
-/* ── Hero backdrop ── */
-.gd-hero {
+/* ── Fondo con captura de pantalla ── */
+.fondo {
   position: fixed;
   top: 0;
   left: 0;
@@ -17,7 +17,7 @@
   pointer-events: none;
 }
 
-.gd-hero-img {
+.fondo-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -25,14 +25,14 @@
   transform: scale(1.06);
 }
 
-.gd-hero-overlay {
+.fondo-degradado {
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, rgba(9,9,11,0.3) 20%, #09090b 100%);
 }
 
-/* ── Main layout ── */
-.gd-content {
+/* ── Layout principal ── */
+.contenido {
   position: relative;
   z-index: 1;
   max-width: 1100px;
@@ -40,7 +40,7 @@
   padding: 2rem 0 5rem;
 }
 
-.gd-main {
+.principal {
   display: grid;
   grid-template-columns: 200px 1fr 250px;
   gap: 2.5rem;
@@ -48,17 +48,17 @@
   margin-top: 2rem;
 }
 
-/* ── Cover ── */
-.gd-cover-wrap { position: relative; }
+/* ── Portada ── */
+.portada-wrap { position: relative; }
 
-.gd-cover {
+.portada {
   width: 200px;
   border-radius: 0.75rem;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
   display: block;
 }
 
-.gd-cover-placeholder {
+.portada-vacia {
   width: 200px;
   height: 280px;
   background: #18181b;
@@ -72,9 +72,9 @@
 }
 
 /* ── Info ── */
-.gd-info { padding-top: 0.25rem; }
+.info { padding-top: 0.25rem; }
 
-.gd-title-row {
+.titulo-fila {
   display: flex;
   align-items: baseline;
   gap: 1rem;
@@ -82,36 +82,36 @@
   margin-bottom: 0.5rem;
 }
 
-.gd-title {
+.titulo {
   font-size: 2.2rem;
   font-weight: 900;
   line-height: 1.1;
 }
 
-.gd-year {
+.anio {
   font-size: 1.2rem;
   color: #71717a;
   font-weight: 500;
 }
 
-.gd-developer {
+.desarrollador {
   color: #a1a1aa;
   font-size: 0.88rem;
   margin-bottom: 0.85rem;
 }
-.gd-developer span {
+.desarrollador span {
   color: #22c55e;
   font-weight: 600;
 }
 
-.gd-tags {
+.etiquetas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin-bottom: 0.75rem;
 }
 
-.gd-tag {
+.etiqueta {
   background: #27272a;
   color: #a1a1aa;
   padding: 0.2rem 0.65rem;
@@ -122,13 +122,13 @@
   letter-spacing: 0.06em;
 }
 
-.gd-tag--genre {
+.etiqueta--genero {
   background: rgba(34, 197, 94, 0.08);
   color: #22c55e;
   border: 1px solid rgba(34, 197, 94, 0.25);
 }
 
-.gd-summary {
+.resumen {
   color: #a1a1aa;
   font-size: 0.9rem;
   line-height: 1.75;
@@ -136,9 +136,9 @@
   max-width: 600px;
 }
 
-.gd-platforms { margin-top: 0.5rem; }
+.plataformas { margin-top: 0.5rem; }
 
-.gd-platforms-label {
+.plataformas-label {
   display: block;
   font-size: 0.68rem;
   font-weight: 700;
@@ -148,8 +148,8 @@
   margin-bottom: 0.4rem;
 }
 
-/* ── Actions panel ── */
-.gd-actions {
+/* ── Panel de acciones (derecha) ── */
+.acciones {
   background: #18181b;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 1rem;
@@ -160,13 +160,14 @@
   margin-top: 0.25rem;
 }
 
-.gd-action-row {
+.acciones-fila {
   display: flex;
   gap: 0.6rem;
   justify-content: center;
 }
 
-.gd-action-badge {
+/* Insignia de estado: pendiente / reseñado */
+.accion {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -179,33 +180,33 @@
   transition: all 0.2s;
 }
 
-.gd-action-badge--on {
+.accion--activa {
   background: rgba(34, 197, 94, 0.12);
   color: #22c55e;
 }
 
-.gd-action-badge--btn {
+.accion--btn {
   cursor: pointer;
   border: none;
   color: #a1a1aa;
 }
-.gd-action-badge--btn:hover {
+.accion--btn:hover {
   background: rgba(139, 92, 246, 0.15);
   color: #a78bfa;
 }
 
-.gd-action-icon { font-size: 1.15rem; }
+.accion-icono { font-size: 1.15rem; }
 
-.gd-action-label {
+.accion-label {
   font-size: 0.58rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
-.gd-user-rating { text-align: center; }
+.valoracion-propia { text-align: center; }
 
-.gd-user-rating-label {
+.valoracion-label {
   font-size: 0.68rem;
   color: #52525b;
   text-transform: uppercase;
@@ -214,7 +215,7 @@
   display: block;
 }
 
-.gd-btn-resena {
+.btn-resena {
   width: 100%;
   background: #22c55e;
   color: #000;
@@ -226,9 +227,9 @@
   cursor: pointer;
   transition: background 0.2s;
 }
-.gd-btn-resena:hover { background: #4ade80; }
+.btn-resena:hover { background: #4ade80; }
 
-.gd-btn-eliminar {
+.btn-eliminar {
   width: 100%;
   background: transparent;
   color: #71717a;
@@ -241,25 +242,25 @@
   transition: color 0.15s, border-color 0.15s, background 0.15s;
   margin-top: 0.5rem;
 }
-.gd-btn-eliminar:hover {
+.btn-eliminar:hover {
   background: rgba(239,68,68,0.1);
   color: #f87171;
   border-color: rgba(239,68,68,0.3);
 }
 
-.gd-login-hint {
+.aviso-login {
   color: #52525b;
   font-size: 0.8rem;
   text-align: center;
   padding: 0.5rem 0;
 }
 
-/* ── Half-star display ── */
-.gd-stars { display: flex; gap: 2px; justify-content: center; }
+/* ── Estrellas (display) ── */
+.estrellas { display: flex; gap: 2px; justify-content: center; }
 
-.gd-star-wrap { position: relative; font-size: 1.15rem; line-height: 1; }
-.gd-star-bg { color: #27272a; display: block; }
-.gd-star-fg {
+.estrella-wrap { position: relative; font-size: 1.15rem; line-height: 1; }
+.estrella-fondo { color: #27272a; display: block; }
+.estrella-relleno {
   position: absolute;
   left: 0;
   top: 0;
@@ -269,8 +270,8 @@
   display: block;
 }
 
-/* ── Average rating ── */
-.gd-promedio {
+/* ── Promedio de la comunidad ── */
+.promedio {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -282,22 +283,22 @@
   width: fit-content;
 }
 
-.gd-promedio-num {
+.promedio-num {
   font-size: 1.3rem;
   font-weight: 900;
   color: #fff;
 }
 
-.gd-promedio-total {
+.promedio-total {
   font-size: 0.78rem;
   color: #52525b;
   font-weight: 600;
 }
 
-/* ── Community reviews ── */
-.gd-resenas { margin-top: 4rem; }
+/* ── Reseñas de la comunidad ── */
+.comunidad { margin-top: 4rem; }
 
-.gd-resenas-title {
+.comunidad-titulo {
   font-size: 1.4rem;
   font-weight: 800;
   margin-bottom: 1.5rem;
@@ -306,7 +307,7 @@
   gap: 0.75rem;
 }
 
-.gd-resenas-accent {
+.comunidad-acento {
   display: inline-block;
   width: 0.25rem;
   height: 1.8rem;
@@ -315,40 +316,40 @@
   flex-shrink: 0;
 }
 
-.gd-resenas-empty {
+.comunidad-vacio {
   color: #52525b;
   text-align: center;
   padding: 2.5rem;
 }
 
-.gd-resenas-list {
+.resenas-lista {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.gd-resena-card {
+.resena-card {
   background: #18181b;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 1rem;
   padding: 1.25rem;
   transition: border-color 0.2s;
 }
-.gd-resena-card:hover { border-color: rgba(34, 197, 94, 0.2); }
-.gd-resena-card--clickable {
+.resena-card:hover { border-color: rgba(34, 197, 94, 0.2); }
+.resena-card--click {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgba(34, 197, 94, 0.1);
 }
 
-.gd-resena-header {
+.resena-cabecera {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
-.gd-resena-avatar {
+.resena-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -362,35 +363,35 @@
   color: #22c55e;
   flex-shrink: 0;
 }
-.gd-resena-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.resena-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.gd-resena-meta {
+.resena-meta {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.gd-resena-username {
+.resena-usuario {
   font-size: 0.85rem;
   font-weight: 700;
 }
 
-.gd-resena-fecha {
+.resena-fecha {
   font-size: 0.68rem;
   color: #52525b;
   margin-left: auto;
   white-space: nowrap;
 }
 
-.gd-resena-text {
+.resena-texto {
   color: #a1a1aa;
   font-size: 0.875rem;
   line-height: 1.65;
 }
 
-/* ── Loading ── */
-.gd-spinner {
+/* ── Cargando ── */
+.cargando-pagina {
   text-align: center;
   padding: 5rem 2rem;
   color: #52525b;
@@ -399,36 +400,36 @@
 
 /* ── Responsive ── */
 @media (max-width: 900px) {
-  .gd-main {
+  .principal {
     grid-template-columns: 160px 1fr;
     grid-template-rows: auto auto;
   }
-  .gd-actions {
+  .acciones {
     grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 600px) {
-  .gd-main {
+  .principal {
     grid-template-columns: 1fr;
   }
-  .gd-cover-wrap { display: flex; justify-content: center; }
-  .gd-title { font-size: 1.6rem; }
-  .gd-hero { height: 250px; }
+  .portada-wrap { display: flex; justify-content: center; }
+  .titulo { font-size: 1.6rem; }
+  .fondo { height: 250px; }
 }
 
 @media (max-width: 640px) {
-  .gd-root { padding: 0.5rem 0.5rem 0; }
-  .gd-hero { height: 200px; }
-  .gd-cover { width: 130px; }
-  .gd-cover-placeholder { width: 130px; height: 185px; }
-  .gd-title { font-size: 1.3rem; }
-  .gd-year { font-size: 1rem; }
-  .gd-main { gap: 1.25rem; margin-top: 1rem; }
-  .gd-content { padding: 1.25rem 0 3rem; }
-  .gd-actions { padding: 1rem; gap: 0.75rem; }
-  .gd-resenas { margin-top: 2rem; }
-  .gd-resenas-title { font-size: 1.1rem; }
-  .gd-resena-card { padding: 0.875rem; }
-  .gd-promedio { padding: 0.6rem 1rem; }
+  .pagina-juego { padding: 0.5rem 0.5rem 0; }
+  .fondo { height: 200px; }
+  .portada { width: 130px; }
+  .portada-vacia { width: 130px; height: 185px; }
+  .titulo { font-size: 1.3rem; }
+  .anio { font-size: 1rem; }
+  .principal { gap: 1.25rem; margin-top: 1rem; }
+  .contenido { padding: 1.25rem 0 3rem; }
+  .acciones { padding: 1rem; gap: 0.75rem; }
+  .comunidad { margin-top: 2rem; }
+  .comunidad-titulo { font-size: 1.1rem; }
+  .resena-card { padding: 0.875rem; }
+  .promedio { padding: 0.6rem 1rem; }
 }

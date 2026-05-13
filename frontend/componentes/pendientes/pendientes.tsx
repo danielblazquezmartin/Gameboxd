@@ -1,4 +1,7 @@
-﻿"use client";
+﻿// Botón de pendiente (watchlist). Toggle: añade el juego a la lista de pendientes o lo elimina.
+// Recibe isPendiente del padre y notifica el cambio vía onToggled para que el padre actualice su estado.
+// Si el usuario no tiene sesión, llama a onNeedLogin en lugar de intentar la petición.
+"use client";
 import { useState } from "react";
 import "./pendientes.css";
 
@@ -19,10 +22,10 @@ export default function PendienteBtn({
   onToggled,
   onNeedLogin,
 }: PendienteBtnProps) {
-  const [toggling, setToggling] = useState(false);
+  const [alternando, setAlternando] = useState(false);
   const [error, setError] = useState("");
 
-  const toggle = async () => {
+  const alternar = async () => {
     if (!user) {
       onNeedLogin?.();
       return;
@@ -32,7 +35,7 @@ export default function PendienteBtn({
       ? juego.cover?.url?.replace("t_thumb", "t_cover_big") || ""
       : juego.box_art_url?.replace("{width}", "300").replace("{height}", "400") || "";
 
-    setToggling(true);
+    setAlternando(true);
     try {
       if (isPendiente) {
         const res = await fetch(
@@ -59,7 +62,7 @@ export default function PendienteBtn({
       setError(e.message || "Error con pendientes");
       setTimeout(() => setError(""), 3000);
     } finally {
-      setToggling(false);
+      setAlternando(false);
     }
   };
 
@@ -67,11 +70,11 @@ export default function PendienteBtn({
     <>
       {error && <div className="pendiente-toast">{error}</div>}
       <button
-        onClick={toggle}
-        disabled={toggling}
+        onClick={alternar}
+        disabled={alternando}
         className={`pendiente-btn ${isPendiente ? "pendiente-btn--on" : ""}`}
       >
-        {toggling ? "..." : isPendiente ? "✓ Pendiente" : "＋ Pendiente"}
+        {alternando ? "..." : isPendiente ? "✓ Pendiente" : "＋ Pendiente"}
       </button>
     </>
   );

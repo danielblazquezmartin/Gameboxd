@@ -1,18 +1,22 @@
-﻿"use client";
+// Página del perfil propio (ruta /perfil).
+// Carga en paralelo: reseñas, favoritos destacados, estadísticas, pendientes y listas.
+// Permite editar perfil (foto + nombre), reseñas, favoritos destacados y gestionar listas.
+"use client";
 
 import { useEffect, useState } from "react";
 import Navbar from "@/componentes/BarNav/BarNav";
 import PendienteCard from "@/componentes/pendientes/PendienteCard";
 import { aviso, avisoConfirm } from "@/lib/aviso";
-import { normCover } from "@/lib/api";
+import { normalizarPortada } from "@/lib/api";
 import "./page.css";
 
-type Tab = "profile" | "diary" | "lists" | "watchlist";
-type PickerTab = "resenas" | "buscar";
+type Pestana = "perfil" | "diario" | "listas" | "pendientes";
+type PestanaSelectorFav = "resenas" | "buscar";
 
 interface JuegoFav { igdb_id: string; titulo: string; cover_url: string; }
 
-function HalfStarDisplay({ rating }: { rating: number }) {
+// Muestra una puntuación de 0–5 como estrellas con soporte de medias estrellas
+function MostrarEstrellas({ rating }: { rating: number }) {
   return (
     <div className="stars-display">
       {[1, 2, 3, 4, 5].map((s) => {
@@ -29,19 +33,21 @@ function HalfStarDisplay({ rating }: { rating: number }) {
   );
 }
 
-function InteractiveStars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [hov, setHov] = useState<number | null>(null);
-  const disp = hov ?? value;
-  const getV = (e: React.MouseEvent<HTMLSpanElement>, s: number) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return e.clientX - r.left < r.width / 2 ? s - 0.5 : s;
+// Selector interactivo de puntuación con soporte de medias estrellas.
+// El valor se determina por la mitad en la que se hace click dentro de cada estrella.
+function EstrellasInteractivas({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [resaltado, setResaltado] = useState<number | null>(null);
+  const muestra = resaltado ?? value;
+  const calcularValor = (e: React.MouseEvent<HTMLSpanElement>, s: number) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return e.clientX - rect.left < rect.width / 2 ? s - 0.5 : s;
   };
   return (
-    <div className="star-editor" onMouseLeave={() => setHov(null)}>
+    <div className="star-editor" onMouseLeave={() => setResaltado(null)}>
       {[1, 2, 3, 4, 5].map((s) => {
-        const full = disp >= s; const half = !full && disp >= s - 0.5;
+        const full = muestra >= s; const half = !full && muestra >= s - 0.5;
         return (
-          <span key={s} className="star-wrap-lg" onMouseMove={(e) => setHov(getV(e, s))} onClick={(e) => onChange(getV(e, s))}>
+          <span key={s} className="star-wrap-lg" onMouseMove={(e) => setResaltado(calcularValor(e, s))} onClick={(e) => onChange(calcularValor(e, s))}>
             <span className="star-bg">★</span>
             <span className="star-fg" style={{ width: full ? "100%" : half ? "50%" : "0%" }}>★</span>
           </span>
@@ -51,10 +57,10 @@ function InteractiveStars({ value, onChange }: { value: number; onChange: (v: nu
   );
 }
 
-export default function ProfilePage() {
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<Tab>("profile");
+export default function PaginaPerfil() {
+  const [usuario, setUsuario] = useState<any>(null);
+  const [cargando, setCargando] = useState(true);
+  const [pestanaActiva, setPestanaActiva] = useState<Pestana>("perfil");
 
   const [resenas, setResenas] = useState<any[]>([]);
   const [favoritosDestacados, setFavoritosDestacados] = useState<(JuegoFav | null)[]>([null, null, null, null]);
@@ -62,24 +68,24 @@ export default function ProfilePage() {
   const [pendientes, setPendientes] = useState<any[]>([]);
   const [listas, setListas] = useState<any[]>([]);
 
-  const [editMode, setEditMode] = useState(false);
+  const [modoEdicion, setModoEdicion] = useState(false);
   const [editUsername, setEditUsername] = useState("");
-  const [fotoPreview, setFotoPreview] = useState("");
+  const [previewFoto, setPreviewFoto] = useState("");
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
 
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerTab, setPickerTab] = useState<PickerTab>("resenas");
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const [pestanaSelector, setPestanaSelector] = useState<PestanaSelectorFav>("resenas");
   const [seleccionTemp, setSeleccionTemp] = useState<JuegoFav[]>([]);
-  const [busquedaQuery, setBusquedaQuery] = useState("");
-  const [busquedaResultados, setBusquedaResultados] = useState<any[]>([]);
-  const [busquedaCargando, setBusquedaCargando] = useState(false);
-  const [guardandoFavs, setGuardandoFavs] = useState(false);
+  const [queryBusqueda, setQueryBusqueda] = useState("");
+  const [resultadosBusqueda, setResultadosBusqueda] = useState<any[]>([]);
+  const [cargandoBusqueda, setCargandoBusqueda] = useState(false);
+  const [guardandoFavoritos, setGuardandoFavoritos] = useState(false);
 
-  const [hoveredBar, setHoveredBar] = useState<number | null>(null);
+  const [barraHovered, setBarraHovered] = useState<number | null>(null);
   const [filtroEstrellas, setFiltroEstrellas] = useState<number | null>(null);
 
-  const [editReviewOpen, setEditReviewOpen] = useState(false);
-  const [editingReview, setEditingReview] = useState<any>(null);
+  const [edicionResenaAbierta, setEdicionResenaAbierta] = useState(false);
+  const [resenaEditando, setResenaEditando] = useState<any>(null);
   const [editPuntuacion, setEditPuntuacion] = useState(0);
   const [editTexto, setEditTexto] = useState("");
   const [editFecha, setEditFecha] = useState("");
@@ -87,30 +93,31 @@ export default function ProfilePage() {
 
   const [listaActiva, setListaActiva] = useState<any | null>(null);
   const [listaJuegos, setListaJuegos] = useState<any[]>([]);
-  const [listaModalOpen, setListaModalOpen] = useState(false);
+  const [modalListaAbierto, setModalListaAbierto] = useState(false);
   const [editandoLista, setEditandoLista] = useState<any | null>(null);
   const [listaNombre, setListaNombre] = useState("");
   const [listaDesc, setListaDesc] = useState("");
   const [guardandoLista, setGuardandoLista] = useState(false);
-  const [addJuegoOpen, setAddJuegoOpen] = useState(false);
-  const [addQuery, setAddQuery] = useState("");
-  const [addResultados, setAddResultados] = useState<any[]>([]);
-  const [addCargando, setAddCargando] = useState(false);
+  const [añadirJuegoAbierto, setAñadirJuegoAbierto] = useState(false);
+  const [queryAñadir, setQueryAñadir] = useState("");
+  const [resultadosAñadir, setResultadosAñadir] = useState<any[]>([]);
+  const [cargandoAñadir, setCargandoAñadir] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("user");
-    if (saved) {
+    const guardado = localStorage.getItem("user");
+    if (guardado) {
       try {
-        const u = JSON.parse(saved);
-        setUser(u);
+        const u = JSON.parse(guardado);
+        setUsuario(u);
         setEditUsername(u.username);
-        setFotoPreview(u.foto_perfil || "");
+        setPreviewFoto(u.foto_perfil || "");
         cargarDatos(u.id);
       } catch (e) { console.error(e); }
     }
-    setLoading(false);
+    setCargando(false);
   }, []);
 
+  // Carga todos los datos del perfil en paralelo para minimizar el tiempo de espera
   const cargarDatos = async (uid: string) => {
     const [rRes, fRes, sRes, pRes, lRes] = await Promise.all([
       fetch(`/api/resenas/usuario/${uid}`),
@@ -122,9 +129,7 @@ export default function ProfilePage() {
     if (rRes.ok) setResenas(await rRes.json());
     if (fRes.ok) {
       const data: JuegoFav[] = await fRes.json();
-      const slots: (JuegoFav | null)[] = [null, null, null, null];
-      data.forEach((j, i) => { if (i < 4) slots[i] = j; });
-      setFavoritosDestacados(slots);
+      setFavoritosDestacados(Array.from({ length: 4 }, (_, i) => data[i] ?? null));
     }
     if (sRes.ok) setEstadisticas(await sRes.json());
     if (pRes.ok) setPendientes(await pRes.json());
@@ -135,19 +140,20 @@ export default function ProfilePage() {
     if (!editUsername.trim()) { aviso("El nombre no puede estar vacío", "error"); return; }
     setGuardandoPerfil(true);
     try {
-      const res = await fetch(`/api/usuario/${user.id}`, {
+      const res = await fetch(`/api/usuario/${usuario.id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: editUsername.trim(), foto_perfil: fotoPreview }),
+        body: JSON.stringify({ username: editUsername.trim(), foto_perfil: previewFoto }),
       });
       const data = await res.json();
       if (!res.ok) { aviso(data.error || "Error al actualizar perfil", "error"); return; }
-      const upd = data.usuario || { ...user, username: editUsername.trim(), foto_perfil: fotoPreview };
-      setUser(upd); localStorage.setItem("user", JSON.stringify(upd)); setEditMode(false);
+      const usuarioActualizado = data.usuario || { ...usuario, username: editUsername.trim(), foto_perfil: previewFoto };
+      setUsuario(usuarioActualizado); localStorage.setItem("user", JSON.stringify(usuarioActualizado)); setModoEdicion(false);
       aviso("Perfil actualizado", "success");
     } catch { aviso("Error de conexión al actualizar perfil", "error"); } finally { setGuardandoPerfil(false); }
   };
 
-  const handleFotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Escala la foto a máximo 300×300px y la convierte a JPEG base64 para guardarla en la BD
+  const alCambiarFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { aviso("Máximo 5 MB", "error"); return; }
@@ -160,18 +166,18 @@ export default function ProfilePage() {
       canvas.width = Math.round(img.width * ratio);
       canvas.height = Math.round(img.height * ratio);
       canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      setFotoPreview(canvas.toDataURL("image/jpeg", 0.75));
+      setPreviewFoto(canvas.toDataURL("image/jpeg", 0.75));
       URL.revokeObjectURL(objectUrl);
     };
     img.src = objectUrl;
   };
 
-  const abrirPicker = () => {
+  const abrirSelector = () => {
     setSeleccionTemp(favoritosDestacados.filter(Boolean) as JuegoFav[]);
-    setPickerTab("resenas"); setBusquedaQuery(""); setBusquedaResultados([]); setPickerOpen(true);
+    setPestanaSelector("resenas"); setQueryBusqueda(""); setResultadosBusqueda([]); setSelectorAbierto(true);
   };
 
-  const toggleSeleccion = (j: JuegoFav) => setSeleccionTemp((prev) => {
+  const alternarSeleccion = (j: JuegoFav) => setSeleccionTemp((prev) => {
     const idx = prev.findIndex((x) => x.igdb_id === j.igdb_id);
     if (idx !== -1) return prev.filter((_, i) => i !== idx);
     if (prev.length >= 4) return prev;
@@ -179,32 +185,31 @@ export default function ProfilePage() {
   });
 
   const buscarJuegosGlobal = async () => {
-    if (!busquedaQuery.trim()) return;
-    setBusquedaCargando(true);
+    if (!queryBusqueda.trim()) return;
+    setCargandoBusqueda(true);
     try {
-      const res = await fetch(`/api/buscar/${encodeURIComponent(busquedaQuery.trim())}`);
-      if (res.ok) setBusquedaResultados(await res.json());
-    } finally { setBusquedaCargando(false); }
+      const res = await fetch(`/api/buscar/${encodeURIComponent(queryBusqueda.trim())}`);
+      if (res.ok) setResultadosBusqueda(await res.json());
+    } finally { setCargandoBusqueda(false); }
   };
 
   const guardarFavoritos = async () => {
-    setGuardandoFavs(true);
+    setGuardandoFavoritos(true);
     try {
-      const res = await fetch(`/api/usuario/${user.id}/favoritos-destacados`, {
+      const res = await fetch(`/api/usuario/${usuario.id}/favoritos-destacados`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ favoritos: seleccionTemp }),
       });
       if (!res.ok) throw new Error();
-      const slots: (JuegoFav | null)[] = [null, null, null, null];
-      seleccionTemp.forEach((j, i) => { slots[i] = j; });
-      setFavoritosDestacados(slots); setPickerOpen(false);
-    } catch { aviso("Error al guardar favoritos", "error"); } finally { setGuardandoFavs(false); }
+      setFavoritosDestacados(Array.from({ length: 4 }, (_, i) => seleccionTemp[i] ?? null));
+      setSelectorAbierto(false);
+    } catch { aviso("Error al guardar favoritos", "error"); } finally { setGuardandoFavoritos(false); }
   };
 
   const abrirEditarResena = (r: any) => {
-    setEditingReview(r); setEditPuntuacion(r.puntuacion); setEditTexto(r.resena || "");
+    setResenaEditando(r); setEditPuntuacion(r.puntuacion); setEditTexto(r.resena || "");
     try { setEditFecha(new Date(r.fecha_creada).toISOString().split("T")[0]); } catch { setEditFecha(""); }
-    setEditReviewOpen(true);
+    setEdicionResenaAbierta(true);
   };
 
   const guardarEdicionResena = async () => {
@@ -212,16 +217,16 @@ export default function ProfilePage() {
     if (editTexto.trim().length > 0 && editTexto.trim().length < 30) { aviso("Mínimo 30 caracteres o deja vacío", "error"); return; }
     setGuardandoResena(true);
     try {
-      const res = await fetch(`/api/resenas/${user.id}/${editingReview.juego_id}`, {
+      const res = await fetch(`/api/resenas/${usuario.id}/${resenaEditando.juego_id}`, {
         method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ puntuacion: editPuntuacion, resena: editTexto.trim(), fecha: editFecha }),
       });
       if (!res.ok) throw new Error();
       setResenas((prev) => prev.map((r) =>
-        r.juego_id === editingReview.juego_id
+        r.juego_id === resenaEditando.juego_id
           ? { ...r, puntuacion: editPuntuacion, resena: editTexto.trim(), fecha_creada: editFecha } : r
       ));
-      setEditReviewOpen(false);
+      setEdicionResenaAbierta(false);
       aviso("Reseña actualizada", "success");
     } catch { aviso("Error al guardar", "error"); } finally { setGuardandoResena(false); }
   };
@@ -229,14 +234,14 @@ export default function ProfilePage() {
   const eliminarResena = async (r: any) => {
     if (!await avisoConfirm(`¿Eliminar la valoración de "${r.titulo}"?`)) return;
     try {
-      const res = await fetch(`/api/resenas/${user.id}/${r.juego_id}`, { method: "DELETE" });
+      const res = await fetch(`/api/resenas/${usuario.id}/${r.juego_id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setResenas((prev) => prev.filter((x) => x.juego_id !== r.juego_id));
     } catch { aviso("Error al eliminar", "error"); }
   };
 
-const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setListaDesc(""); setListaModalOpen(true); };
-  const abrirEditarLista = (lista: any) => { setEditandoLista(lista); setListaNombre(lista.nombre); setListaDesc(lista.descripcion || ""); setListaModalOpen(true); };
+  const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setListaDesc(""); setModalListaAbierto(true); };
+  const abrirEditarLista = (lista: any) => { setEditandoLista(lista); setListaNombre(lista.nombre); setListaDesc(lista.descripcion || ""); setModalListaAbierto(true); };
 
   const guardarLista = async () => {
     if (!listaNombre.trim()) { aviso("El nombre es obligatorio", "error"); return; }
@@ -252,12 +257,12 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
       } else {
         const res = await fetch("/api/listas", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usuario_id: user.id, nombre: listaNombre.trim(), descripcion: listaDesc.trim() }),
+          body: JSON.stringify({ usuario_id: usuario.id, nombre: listaNombre.trim(), descripcion: listaDesc.trim() }),
         });
         const data = await res.json();
         setListas((prev) => [{ id: data.id, nombre: listaNombre.trim(), descripcion: listaDesc.trim(), juegos_count: 0 }, ...prev]);
       }
-      setListaModalOpen(false);
+      setModalListaAbierto(false);
     } catch { aviso("Error al guardar lista", "error"); } finally { setGuardandoLista(false); }
   };
 
@@ -271,7 +276,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   };
 
   const abrirLista = async (lista: any) => {
-    setListaActiva(lista); setAddJuegoOpen(false); setAddQuery(""); setAddResultados([]);
+    setListaActiva(lista); setAñadirJuegoAbierto(false); setQueryAñadir(""); setResultadosAñadir([]);
     try {
       const res = await fetch(`/api/listas/${lista.id}/juegos`);
       if (res.ok) setListaJuegos(await res.json());
@@ -287,18 +292,18 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
   };
 
   const buscarParaLista = async () => {
-    if (!addQuery.trim()) return;
-    setAddCargando(true);
+    if (!queryAñadir.trim()) return;
+    setCargandoAñadir(true);
     try {
-      const res = await fetch(`/api/buscar/${encodeURIComponent(addQuery.trim())}`);
-      if (res.ok) setAddResultados(await res.json());
-    } finally { setAddCargando(false); }
+      const res = await fetch(`/api/buscar/${encodeURIComponent(queryAñadir.trim())}`);
+      if (res.ok) setResultadosAñadir(await res.json());
+    } finally { setCargandoAñadir(false); }
   };
 
   const añadirALista = async (juego: any) => {
     const igdbId = String(juego.igdb_id ?? juego.id);
     const titulo = juego.titulo ?? juego.name ?? "";
-    const coverUrl = normCover(juego.cover_url || juego.cover?.url || "");
+    const coverUrl = normalizarPortada(juego.cover_url || juego.cover?.url || "");
     const jf = { igdb_id: igdbId, titulo, cover_url: coverUrl };
     const yaEsta = listaJuegos.some((j) => String(j.igdb_id) === jf.igdb_id);
     if (yaEsta) return;
@@ -312,44 +317,49 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
     } catch { aviso("Error al añadir juego", "error"); }
   };
 
-  const clickHistograma = (star: number) => {
+  // Al pulsar una barra del histograma, filtra el diario por esa puntuación y activa la pestaña
+  const pulsarHistograma = (star: number) => {
     setFiltroEstrellas(filtroEstrellas === star ? null : star);
-    setActiveTab("diary");
+    setPestanaActiva("diario");
   };
 
-  const getInitials = (name: string) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
-  const avatarColor = (name: string) => ["#22c55e", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][name.charCodeAt(0) % 5];
+  const obtenerIniciales = (name: string) => name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+  const colorAvatar = (name: string) => ["#22c55e", "#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899"][name.charCodeAt(0) % 5];
 
-  const HALF_STARS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-  const estrellaLabel = (n: number) => "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "");
+  // Los 10 valores posibles de puntuación (medias estrellas de 0.5 a 5)
+  const MEDIAS_ESTRELLAS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+  // Convierte un número de puntuación en texto de estrellas: 2.5 → "★★½"
+  const etiquetaEstrella = (n: number) => "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "");
 
-  const histogramData = HALF_STARS.map((star) => ({
+  // El histograma se computa inline porque depende de resenas (estado) y no merece un useMemo propio
+  const datosHistograma = MEDIAS_ESTRELLAS.map((star) => ({
     star, count: resenas.filter((r) => Number(r.puntuacion) === star).length,
   }));
-  const maxCount = Math.max(...histogramData.map((h) => h.count), 1);
+  const maxConteo = Math.max(...datosHistograma.map((h) => h.count), 1);
 
   const resenasConTexto = resenas.filter((r) => r.resena && r.resena.trim().length > 0);
   const resenasFiltradas = filtroEstrellas !== null
     ? resenas.filter((r) => Number(r.puntuacion) === filtroEstrellas)
     : resenasConTexto;
 
-  const recentActivity = resenas.slice(0, 4);
-  const sugeridos: JuegoFav[] = resenas.map((r) => ({ igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: normCover(r.cover_url) }));
+  const actividadReciente = resenas.slice(0, 4);
+  // sugeridos: juegos ya valorados por el usuario, usados como opciones en selectores de favoritos y listas
+  const sugeridos: JuegoFav[] = resenas.map((r) => ({ igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: normalizarPortada(r.cover_url) }));
 
-  const TAB_LABELS: Record<Tab, string> = { profile: "Perfil", diary: "Reseñas", lists: "Listas", watchlist: "Pendientes" };
+  const TAB_LABELS: Record<Pestana, string> = { perfil: "Perfil", diario: "Reseñas", listas: "Listas", pendientes: "Pendientes" };
 
-  if (loading) return <div className="profile-page"><Navbar /><div className="profile-loading">Cargando...</div></div>;
-  if (!user) return <div className="profile-page"><Navbar /><div className="profile-loading">Debes iniciar sesión.</div></div>;
+  if (cargando) return <div className="profile-page"><Navbar /><div className="profile-loading">Cargando...</div></div>;
+  if (!usuario) return <div className="profile-page"><Navbar /><div className="profile-loading">Debes iniciar sesión.</div></div>;
 
   return (
     <div className="profile-page">
       <Navbar />
 
       <div className="profile-header-section">
-        <div className="profile-avatar" style={{ backgroundColor: fotoPreview ? "transparent" : avatarColor(user.username) }}>
-          {fotoPreview ? <img src={fotoPreview} alt={user.username} /> : <span className="avatar-initials">{getInitials(user.username)}</span>}
+        <div className="profile-avatar" style={{ backgroundColor: previewFoto ? "transparent" : colorAvatar(usuario.username) }}>
+          {previewFoto ? <img src={previewFoto} alt={usuario.username} /> : <span className="avatar-initials">{obtenerIniciales(usuario.username)}</span>}
         </div>
-        <h1 className="profile-username">{user.username}</h1>
+        <h1 className="profile-username">{usuario.username}</h1>
         <div className="profile-stats-row">
           <div className="profile-stat"><span className="stat-number">{estadisticas?.seguidores ?? 0}</span><span className="stat-label">Seguidores</span></div>
           <div className="stat-divider" />
@@ -357,60 +367,60 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
           <div className="stat-divider" />
           <div className="profile-stat"><span className="stat-number">{estadisticas?.promedio ? Number(estadisticas.promedio).toFixed(1) : "—"}</span><span className="stat-label">Promedio</span></div>
         </div>
-        <button className="edit-profile-btn" onClick={() => setEditMode(true)}>Editar Perfil</button>
+        <button className="edit-profile-btn" onClick={() => setModoEdicion(true)}>Editar Perfil</button>
       </div>
 
       <div className="profile-tabs">
-        {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => (
-          <button key={tab} className={`profile-tab ${activeTab === tab ? "active" : ""}`} onClick={() => setActiveTab(tab)}>
+        {(Object.keys(TAB_LABELS) as Pestana[]).map((tab) => (
+          <button key={tab} className={`profile-tab ${pestanaActiva === tab ? "active" : ""}`} onClick={() => setPestanaActiva(tab)}>
             {TAB_LABELS[tab]}
-            {tab === "diary" && filtroEstrellas !== null && <span className="tab-filter-dot" />}
-            {tab === "watchlist" && pendientes.length > 0 && <span className="tab-count">{pendientes.length}</span>}
+            {tab === "diario" && filtroEstrellas !== null && <span className="tab-filter-dot" />}
+            {tab === "pendientes" && pendientes.length > 0 && <span className="tab-count">{pendientes.length}</span>}
           </button>
         ))}
       </div>
 
       <div className="profile-content">
 
-        {activeTab === "profile" && (
+        {pestanaActiva === "perfil" && (
           <>
             <section className="lb-section">
               <div className="lb-section-header">
                 <h2 className="lb-section-title">Favoritos</h2>
-                <button className="edit-favs-btn" onClick={abrirPicker}>Editar</button>
+                <button className="edit-favs-btn" onClick={abrirSelector}>Editar</button>
               </div>
               <div className="favorites-row">
                 {favoritosDestacados.map((j, i) =>
                   j ? (
-                    <div key={j.igdb_id} className="fav-card" title={j.titulo} onClick={abrirPicker}>
-                      <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                    <div key={j.igdb_id} className="fav-card" title={j.titulo} onClick={abrirSelector}>
+                      <img src={normalizarPortada(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                     </div>
                   ) : (
-                    <div key={i} className="fav-card fav-card--empty" onClick={abrirPicker}><span>+</span></div>
+                    <div key={i} className="fav-card fav-card--empty" onClick={abrirSelector}><span>+</span></div>
                   )
                 )}
               </div>
             </section>
 
-            {recentActivity.length > 0 && (
+            {actividadReciente.length > 0 && (
               <section className="lb-section">
                 <h2 className="lb-section-title">Actividad Reciente</h2>
                 <div className="activity-row">
-                  {recentActivity.map((r) => (
+                  {actividadReciente.map((r) => (
                     <div key={r.id} className="activity-card" onClick={() => abrirEditarResena(r)}>
                       <div className="activity-cover">
-                        <img src={normCover(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} />
+                        <img src={normalizarPortada(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} />
                         <div className="activity-edit-overlay">✏</div>
                       </div>
                       <div className="activity-meta">
-                        <HalfStarDisplay rating={r.puntuacion} />
+                        <MostrarEstrellas rating={r.puntuacion} />
                         {r.resena && r.resena.trim().length > 0 && <span className="activity-review-icon">≡</span>}
                       </div>
                     </div>
                   ))}
                 </div>
                 {resenasConTexto.length > 0 && (
-                  <button className="more-activity-btn" onClick={() => setActiveTab("diary")}>Más actividad <span>›</span></button>
+                  <button className="more-activity-btn" onClick={() => setPestanaActiva("diario")}>Más actividad <span>›</span></button>
                 )}
               </section>
             )}
@@ -418,29 +428,29 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
             {resenas.length > 0 && (
               <section className="lb-section histogram-section">
                 <div className="histogram">
-                  {histogramData.map(({ star, count }) => (
+                  {datosHistograma.map(({ star, count }) => (
                     <div
                       key={star}
                       className={`histogram-bar-wrap ${filtroEstrellas === star ? "active-filter" : ""}`}
-                      onMouseEnter={() => setHoveredBar(star)}
-                      onMouseLeave={() => setHoveredBar(null)}
-                      onClick={() => clickHistograma(star)}
+                      onMouseEnter={() => setBarraHovered(star)}
+                      onMouseLeave={() => setBarraHovered(null)}
+                      onClick={() => pulsarHistograma(star)}
                     >
-                      {hoveredBar === star && (
+                      {barraHovered === star && (
                         <div className="histogram-tooltip">{count} {count === 1 ? "val." : "vals."}</div>
                       )}
-                      <div className="histogram-bar" style={{ height: `${Math.max((count / maxCount) * 60, count > 0 ? 4 : 0)}px` }} />
+                      <div className="histogram-bar" style={{ height: `${Math.max((count / maxConteo) * 60, count > 0 ? 4 : 0)}px` }} />
                     </div>
                   ))}
                 </div>
                 <div className="histogram-labels">
-                  {histogramData.map(({ star }) => (
+                  {datosHistograma.map(({ star }) => (
                     <span key={star} className="hist-num">{star % 1 ? star : star.toFixed(0)}</span>
                   ))}
                 </div>
                 {filtroEstrellas !== null && (
                   <p className="histogram-hint">
-                    Filtrando {estrellaLabel(filtroEstrellas)} en Reseñas
+                    Filtrando {etiquetaEstrella(filtroEstrellas)} en Reseñas
                     <button className="clear-filter-inline" onClick={() => setFiltroEstrellas(null)}>Quitar filtro</button>
                   </p>
                 )}
@@ -449,28 +459,28 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
           </>
         )}
 
-        {activeTab === "diary" && (
+        {pestanaActiva === "diario" && (
           <section className="lb-section">
             <div className="lb-section-header">
               <h2 className="lb-section-title">Mis Reseñas</h2>
               {filtroEstrellas !== null && (
                 <div className="diary-filter-badge">
-                  {estrellaLabel(filtroEstrellas)}
+                  {etiquetaEstrella(filtroEstrellas)}
                   <button onClick={() => setFiltroEstrellas(null)}>✕</button>
                 </div>
               )}
             </div>
             {resenasFiltradas.length === 0 ? (
-              <p className="empty-msg">{filtroEstrellas !== null ? `No hay reseñas con ${estrellaLabel(filtroEstrellas)}.` : "Aún no has escrito reseñas."}</p>
+              <p className="empty-msg">{filtroEstrellas !== null ? `No hay reseñas con ${etiquetaEstrella(filtroEstrellas)}.` : "Aún no has escrito reseñas."}</p>
             ) : (
               <div className="resenas-list">
                 {resenasFiltradas.map((r) => (
                   <div key={r.id} className="resena-card">
-                    <img src={normCover(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} className="resena-cover" />
+                    <img src={normalizarPortada(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} className="resena-cover" />
                     <div className="resena-body">
                       <h3 className="resena-titulo">{r.titulo}</h3>
                       <div className="resena-rating">
-                        <HalfStarDisplay rating={r.puntuacion} />
+                        <MostrarEstrellas rating={r.puntuacion} />
                         <span className="rating-num">{r.puntuacion}★</span>
                         <span className="review-badge">≡</span>
                       </div>
@@ -490,7 +500,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
           </section>
         )}
 
-        {activeTab === "lists" && (
+        {pestanaActiva === "listas" && (
           <section className="lb-section">
             {listaActiva ? (
               <>
@@ -504,22 +514,22 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                 <h2 className="lista-detail-title">{listaActiva.nombre}</h2>
                 {listaActiva.descripcion && <p className="lista-desc">{listaActiva.descripcion}</p>}
 
-                {addJuegoOpen ? (
+                {añadirJuegoAbierto ? (
                   <div className="add-juego-panel">
                     <div className="picker-search-row">
                       <input
-                        className="picker-search-input" type="text" placeholder="Buscar juego..." value={addQuery}
-                        onChange={(e) => { setAddQuery(e.target.value); if (!e.target.value.trim()) setAddResultados([]); }}
+                        className="picker-search-input" type="text" placeholder="Buscar juego..." value={queryAñadir}
+                        onChange={(e) => { setQueryAñadir(e.target.value); if (!e.target.value.trim()) setResultadosAñadir([]); }}
                         onKeyDown={(e) => e.key === "Enter" && buscarParaLista()} autoFocus
                       />
-                      <button className="picker-search-btn" onClick={buscarParaLista} disabled={addCargando}>{addCargando ? "..." : "Buscar"}</button>
-                      <button className="picker-search-btn picker-search-btn--ghost" onClick={() => { setAddJuegoOpen(false); setAddResultados([]); setAddQuery(""); }}>✕</button>
+                      <button className="picker-search-btn" onClick={buscarParaLista} disabled={cargandoAñadir}>{cargandoAñadir ? "..." : "Buscar"}</button>
+                      <button className="picker-search-btn picker-search-btn--ghost" onClick={() => { setAñadirJuegoAbierto(false); setResultadosAñadir([]); setQueryAñadir(""); }}>✕</button>
                     </div>
-                    {addResultados.length > 0 ? (
+                    {resultadosAñadir.length > 0 ? (
                       <>
                         <p className="add-juego-label">Resultados</p>
                         <div className="picker-grid add-juego-grid">
-                          {addResultados.map((j) => {
+                          {resultadosAñadir.map((j) => {
                             const yaEsta = listaJuegos.some((x) => String(x.igdb_id) === String(j.id));
                             return (
                               <div key={j.id} className={`picker-game ${yaEsta ? "selected" : ""}`} onClick={() => !yaEsta && añadirALista(j)} title={j.name}>
@@ -541,7 +551,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                               const yaEsta = listaJuegos.some((x) => String(x.igdb_id) === j.igdb_id);
                               return (
                                 <div key={j.igdb_id} className={`picker-game ${yaEsta ? "selected" : ""}`} onClick={() => !yaEsta && añadirALista(j)} title={j.titulo}>
-                                  <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                                  <img src={normalizarPortada(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                                   {yaEsta && <div className="picker-badge">✓</div>}
                                 </div>
                               );
@@ -550,10 +560,10 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                         )}
                       </>
                     )}
-                    <button className="add-juego-confirmar" onClick={() => { setAddJuegoOpen(false); setAddResultados([]); setAddQuery(""); }}>Confirmar</button>
+                    <button className="add-juego-confirmar" onClick={() => { setAñadirJuegoAbierto(false); setResultadosAñadir([]); setQueryAñadir(""); }}>Confirmar</button>
                   </div>
                 ) : (
-                  <button className="edit-favs-btn" style={{ marginBottom: "1rem" }} onClick={() => setAddJuegoOpen(true)}>+ Añadir juego</button>
+                  <button className="edit-favs-btn" style={{ marginBottom: "1rem" }} onClick={() => setAñadirJuegoAbierto(true)}>+ Añadir juego</button>
                 )}
 
                 {listaJuegos.length === 0 ? (
@@ -562,7 +572,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   <div className="picker-grid">
                     {listaJuegos.map((j) => (
                       <div key={j.igdb_id} className="picker-game lista-game" title={j.titulo}>
-                        <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                        <img src={normalizarPortada(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
                         <button className="slot-remove" onClick={() => eliminarDeLista(String(j.igdb_id))}>✕</button>
                       </div>
                     ))}
@@ -597,7 +607,7 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
           </section>
         )}
 
-        {activeTab === "watchlist" && (
+        {pestanaActiva === "pendientes" && (
           <section className="lb-section">
             <h2 className="lb-section-title">Pendientes</h2>
             {pendientes.length === 0 ? (
@@ -608,9 +618,9 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                   <PendienteCard
                     key={p.igdb_id}
                     pendiente={{ igdb_id: String(p.igdb_id), titulo: p.titulo, cover_url: p.cover_url || "" }}
-                    userId={user.id}
+                    userId={usuario.id}
                     onEliminar={(igdb_id) => setPendientes((prev) => prev.filter((x) => String(x.igdb_id) !== igdb_id))}
-                    onReviewGuardada={() => cargarDatos(user.id)}
+                    onReviewGuardada={() => cargarDatos(usuario.id)}
                   />
                 ))}
               </div>
@@ -619,87 +629,87 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
         )}
       </div>
 
-      {pickerOpen && (
-        <div className="modal-overlay" onClick={() => setPickerOpen(false)}>
+      {selectorAbierto && (
+        <div className="modal-overlay" onClick={() => setSelectorAbierto(false)}>
           <div className="picker-modal" onClick={(e) => e.stopPropagation()}>
             <div className="picker-header">
               <h2>Elegir Favoritos</h2>
-              <button className="close-btn" onClick={() => setPickerOpen(false)}>✕</button>
+              <button className="close-btn" onClick={() => setSelectorAbierto(false)}>✕</button>
             </div>
             <div className="picker-slots">
               {[0, 1, 2, 3].map((i) => {
                 const j = seleccionTemp[i];
                 return (
                   <div key={i} className={`picker-slot ${j ? "filled" : ""}`}>
-                    {j ? (<><img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} /><button className="slot-remove" onClick={() => toggleSeleccion(j)}>✕</button></>) : <span className="slot-empty-num">{i + 1}</span>}
+                    {j ? (<><img src={normalizarPortada(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} /><button className="slot-remove" onClick={() => alternarSeleccion(j)}>✕</button></>) : <span className="slot-empty-num">{i + 1}</span>}
                   </div>
                 );
               })}
             </div>
             <p className="picker-count">{seleccionTemp.length}/4 seleccionados</p>
             <div className="picker-tabs-nav">
-              <button className={`picker-tab-btn ${pickerTab === "resenas" ? "active" : ""}`} onClick={() => setPickerTab("resenas")}>Mis valoraciones</button>
-              <button className={`picker-tab-btn ${pickerTab === "buscar" ? "active" : ""}`} onClick={() => setPickerTab("buscar")}>Buscar juego</button>
+              <button className={`picker-tab-btn ${pestanaSelector === "resenas" ? "active" : ""}`} onClick={() => setPestanaSelector("resenas")}>Mis valoraciones</button>
+              <button className={`picker-tab-btn ${pestanaSelector === "buscar" ? "active" : ""}`} onClick={() => setPestanaSelector("buscar")}>Buscar juego</button>
             </div>
             <div className="picker-body">
-              {pickerTab === "resenas" && (
+              {pestanaSelector === "resenas" && (
                 sugeridos.length === 0 ? <p className="picker-empty">Aún no tienes valoraciones.</p> : (
                   <div className="picker-grid">
                     {sugeridos.map((j) => {
-                      const isSel = seleccionTemp.some((x) => x.igdb_id === j.igdb_id);
-                      const idx = seleccionTemp.findIndex((x) => x.igdb_id === j.igdb_id);
-                      const dis = !isSel && seleccionTemp.length >= 4;
+                      const seleccionado = seleccionTemp.some((x) => x.igdb_id === j.igdb_id);
+                      const indice = seleccionTemp.findIndex((x) => x.igdb_id === j.igdb_id);
+                      const bloqueado = !seleccionado && seleccionTemp.length >= 4;
                       return (
-                        <div key={j.igdb_id} className={`picker-game ${isSel ? "selected" : ""} ${dis ? "disabled" : ""}`} onClick={() => !dis && toggleSeleccion(j)} title={j.titulo}>
-                          <img src={normCover(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
-                          {isSel && <div className="picker-badge">{idx + 1}</div>}
+                        <div key={j.igdb_id} className={`picker-game ${seleccionado ? "selected" : ""} ${bloqueado ? "disabled" : ""}`} onClick={() => !bloqueado && alternarSeleccion(j)} title={j.titulo}>
+                          <img src={normalizarPortada(j.cover_url) || "https://via.placeholder.com/200x300"} alt={j.titulo} />
+                          {seleccionado && <div className="picker-badge">{indice + 1}</div>}
                         </div>
                       );
                     })}
                   </div>
                 )
               )}
-              {pickerTab === "buscar" && (
+              {pestanaSelector === "buscar" && (
                 <div className="picker-search-wrap">
                   <div className="picker-search-row">
-                    <input className="picker-search-input" type="text" placeholder="Nombre del juego..." value={busquedaQuery} onChange={(e) => setBusquedaQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscarJuegosGlobal()} autoFocus />
-                    <button className="picker-search-btn" onClick={buscarJuegosGlobal} disabled={busquedaCargando}>{busquedaCargando ? "..." : "Buscar"}</button>
+                    <input className="picker-search-input" type="text" placeholder="Nombre del juego..." value={queryBusqueda} onChange={(e) => setQueryBusqueda(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscarJuegosGlobal()} autoFocus />
+                    <button className="picker-search-btn" onClick={buscarJuegosGlobal} disabled={cargandoBusqueda}>{cargandoBusqueda ? "..." : "Buscar"}</button>
                   </div>
-                  {busquedaResultados.length > 0 && (
+                  {resultadosBusqueda.length > 0 && (
                     <div className="picker-grid">
-                      {busquedaResultados.map((j) => {
-                        const jf: JuegoFav = { igdb_id: String(j.id), titulo: j.name, cover_url: normCover(j.cover?.url) };
-                        const isSel = seleccionTemp.some((x) => x.igdb_id === jf.igdb_id);
-                        const idx = seleccionTemp.findIndex((x) => x.igdb_id === jf.igdb_id);
-                        const dis = !isSel && seleccionTemp.length >= 4;
+                      {resultadosBusqueda.map((j) => {
+                        const jf: JuegoFav = { igdb_id: String(j.id), titulo: j.name, cover_url: normalizarPortada(j.cover?.url) };
+                        const seleccionado = seleccionTemp.some((x) => x.igdb_id === jf.igdb_id);
+                        const indice = seleccionTemp.findIndex((x) => x.igdb_id === jf.igdb_id);
+                        const bloqueado = !seleccionado && seleccionTemp.length >= 4;
                         return (
-                          <div key={jf.igdb_id} className={`picker-game ${isSel ? "selected" : ""} ${dis ? "disabled" : ""}`} onClick={() => !dis && toggleSeleccion(jf)} title={jf.titulo}>
+                          <div key={jf.igdb_id} className={`picker-game ${seleccionado ? "selected" : ""} ${bloqueado ? "disabled" : ""}`} onClick={() => !bloqueado && alternarSeleccion(jf)} title={jf.titulo}>
                             <img src={jf.cover_url || "https://via.placeholder.com/200x300"} alt={jf.titulo} />
-                            {isSel && <div className="picker-badge">{idx + 1}</div>}
+                            {seleccionado && <div className="picker-badge">{indice + 1}</div>}
                           </div>
                         );
                       })}
                     </div>
                   )}
-                  {busquedaResultados.length === 0 && !busquedaCargando && <p className="picker-empty">Escribe y pulsa Buscar.</p>}
+                  {resultadosBusqueda.length === 0 && !cargandoBusqueda && <p className="picker-empty">Escribe y pulsa Buscar.</p>}
                 </div>
               )}
             </div>
-            <button className="picker-save-btn" onClick={guardarFavoritos} disabled={guardandoFavs}>{guardandoFavs ? "Guardando..." : "Guardar Favoritos"}</button>
+            <button className="picker-save-btn" onClick={guardarFavoritos} disabled={guardandoFavoritos}>{guardandoFavoritos ? "Guardando..." : "Guardar Favoritos"}</button>
           </div>
         </div>
       )}
 
-      {editReviewOpen && editingReview && (
-        <div className="modal-overlay" onClick={() => setEditReviewOpen(false)}>
+      {edicionResenaAbierta && resenaEditando && (
+        <div className="modal-overlay" onClick={() => setEdicionResenaAbierta(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setEditReviewOpen(false)}>✕</button>
+            <button className="close-btn" onClick={() => setEdicionResenaAbierta(false)}>✕</button>
             <h2>Editar Valoración</h2>
-            <p className="edit-review-game">{editingReview.titulo}</p>
+            <p className="edit-review-game">{resenaEditando.titulo}</p>
             <div className="edit-form">
               <div className="form-group">
                 <label>Puntuación {editPuntuacion > 0 && <span className="rating-label-val">{editPuntuacion}★</span>}</label>
-                <InteractiveStars value={editPuntuacion} onChange={setEditPuntuacion} />
+                <EstrellasInteractivas value={editPuntuacion} onChange={setEditPuntuacion} />
               </div>
               <div className="form-group">
                 <label>Reseña <span className="optional">(opcional — mín. 30 caracteres si escribes)</span></label>
@@ -714,17 +724,17 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
                 <button className="save-btn" onClick={guardarEdicionResena} disabled={guardandoResena || (editTexto.trim().length > 0 && editTexto.trim().length < 30)}>
                   {guardandoResena ? "Guardando..." : "Guardar"}
                 </button>
-                <button className="delete-review-btn" onClick={() => { setEditReviewOpen(false); eliminarResena(editingReview); }}>Eliminar valoración</button>
+                <button className="delete-review-btn" onClick={() => { setEdicionResenaAbierta(false); eliminarResena(resenaEditando); }}>Eliminar valoración</button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {listaModalOpen && (
-        <div className="modal-overlay" onClick={() => setListaModalOpen(false)}>
+      {modalListaAbierto && (
+        <div className="modal-overlay" onClick={() => setModalListaAbierto(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setListaModalOpen(false)}>✕</button>
+            <button className="close-btn" onClick={() => setModalListaAbierto(false)}>✕</button>
             <h2>{editandoLista ? "Editar Lista" : "Nueva Lista"}</h2>
             <div className="edit-form">
               <div className="form-group">
@@ -743,10 +753,10 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
         </div>
       )}
 
-      {editMode && (
-        <div className="modal-overlay" onClick={() => setEditMode(false)}>
+      {modoEdicion && (
+        <div className="modal-overlay" onClick={() => setModoEdicion(false)}>
           <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setEditMode(false)}>✕</button>
+            <button className="close-btn" onClick={() => setModoEdicion(false)}>✕</button>
             <h2>Editar Perfil</h2>
             <div className="edit-form">
               <div className="form-group">
@@ -756,8 +766,8 @@ const abrirCrearLista = () => { setEditandoLista(null); setListaNombre(""); setL
               <div className="form-group">
                 <label>Foto de Perfil</label>
                 <div className="foto-upload">
-                  {fotoPreview && <img src={fotoPreview} alt="Preview" className="foto-preview" />}
-                  <input type="file" accept="image/*" onChange={handleFotoChange} className="file-input" />
+                  {previewFoto && <img src={previewFoto} alt="Preview" className="foto-preview" />}
+                  <input type="file" accept="image/*" onChange={alCambiarFoto} className="file-input" />
                   <p className="foto-hint">Máximo 2 MB</p>
                 </div>
               </div>
