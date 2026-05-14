@@ -49,7 +49,6 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
       if (segRes.ok) setSeguidores(await segRes.json());
       if (notifRes.ok) {
         const data = await notifRes.json();
-        // Los datos de notificación pueden llegar como string JSON desde la BD
         setNotificaciones(data.map((n: any) => ({
           ...n,
           datos: typeof n.datos === "string" ? JSON.parse(n.datos) : n.datos,
@@ -58,6 +57,20 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
     } finally {
       setCargando(false);
     }
+  };
+
+  // Recarga solo las notificaciones (sin resetear cargando global)
+  const recargarNotificaciones = async () => {
+    try {
+      const res = await fetch(`/api/notificaciones/${userId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setNotificaciones(data.map((n: any) => ({
+          ...n,
+          datos: typeof n.datos === "string" ? JSON.parse(n.datos) : n.datos,
+        })));
+      }
+    } catch {}
   };
 
   // Marca todas las notificaciones como leídas: se llama al abrir la pestaña de notificaciones
@@ -132,6 +145,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             className={`social-pestana ${pestana === "notificaciones" ? "activa" : ""}`}
             onClick={() => {
               setPestana("notificaciones");
+              recargarNotificaciones();
               if (noLeidas > 0) marcarLeidas();
             }}
           >

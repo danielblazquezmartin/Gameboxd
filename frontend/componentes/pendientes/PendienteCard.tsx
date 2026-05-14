@@ -103,12 +103,16 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
 
   return (
     <>
-      <div className="picker-game pendiente-card" title={pendiente.titulo} onClick={abrirModal} style={{ cursor: "pointer" }}>
+      <div className="juego-selector tarjeta-pendiente" title={pendiente.titulo} onClick={abrirModal} style={{ cursor: "pointer" }}>
         <img src={normalizarPortada(pendiente.cover_url) || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
         {/* e.stopPropagation() evita que el click en X abra el modal de valoración */}
         <button
-          className="slot-remove"
-          onClick={(e) => { e.stopPropagation(); onEliminar(pendiente.igdb_id); }}
+          className="btn-quitar-ranura"
+          onClick={async (e) => {
+            e.stopPropagation();
+            await fetch(`/api/pendientes/${userId}/${pendiente.igdb_id}`, { method: "DELETE" });
+            onEliminar(pendiente.igdb_id);
+          }}
         >
           ✕
         </button>
@@ -117,31 +121,31 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
       </div>
 
       {modalAbierto && (
-        <div className="modal-overlay" onClick={() => setModalAbierto(false)}>
-          <div className="modal-edit-perfil" onClick={(e) => e.stopPropagation()}>
-            <button className="close-btn" onClick={() => setModalAbierto(false)}>✕</button>
+        <div className="fondo-modal" onClick={() => setModalAbierto(false)}>
+          <div className="modal-edicion" onClick={(e) => e.stopPropagation()}>
+            <button className="btn-cerrar" onClick={() => setModalAbierto(false)}>✕</button>
             <h2>Añadir Valoración</h2>
-            <p className="edit-review-game">{pendiente.titulo}</p>
-            <div className="edit-form">
-              <div className="form-group">
-                <label>Puntuación {puntuacion > 0 && <span className="rating-label-val">{puntuacion}★</span>}</label>
+            <p className="titulo-juego-edicion">{pendiente.titulo}</p>
+            <div className="formulario-edicion">
+              <div className="grupo-campo">
+                <label>Puntuación {puntuacion > 0 && <span className="valor-puntuacion">{puntuacion}★</span>}</label>
                 <EstrellasInteractivas value={puntuacion} onChange={setPuntuacion} />
               </div>
-              <div className="form-group">
-                <label>Reseña <span className="optional">(opcional — mín. 30 caracteres si escribes)</span></label>
+              <div className="grupo-campo">
+                <label>Reseña <span className="opcional">(opcional — mín. 30 caracteres si escribes)</span></label>
                 <textarea
-                  className="form-textarea"
+                  className="textarea-campo"
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
                   placeholder="Deja vacío para solo puntuar..."
                   rows={4}
                 />
                 {texto.trim().length > 0 && texto.trim().length < 30 && (
-                  <p className="field-hint">Mínimo 30 caracteres o deja vacío</p>
+                  <p className="aviso-campo">Mínimo 30 caracteres o deja vacío</p>
                 )}
               </div>
               <button
-                className="save-btn"
+                className="btn-guardar"
                 onClick={guardar}
                 disabled={guardando || puntuacion === 0 || (texto.trim().length > 0 && texto.trim().length < 30)}
               >

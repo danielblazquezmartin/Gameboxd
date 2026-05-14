@@ -117,7 +117,7 @@ router.get('/usuario/:id/publico', async (req, res) => {
              FROM resenas r
              JOIN juegos j ON r.juego_id = j.id
              WHERE r.usuario_id = ?
-             ORDER BY r.fecha_creada DESC LIMIT 5`,
+             ORDER BY r.fecha_actualizada DESC LIMIT 5`,
             [req.params.id]
         ));
         res.json({

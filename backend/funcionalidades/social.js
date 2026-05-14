@@ -172,16 +172,6 @@ router.put('/notificaciones/leidas/todas/:usuario_id', async (req, res) => {
     }
 });
 
-// DELETE /api/notificaciones/:id — Elimina una notificación concreta por su ID.
-router.delete('/notificaciones/:id', async (req, res) => {
-    try {
-        await withDb(c => c.execute('DELETE FROM notificaciones WHERE id = ?', [req.params.id]));
-        res.json({ mensaje: 'Notificación eliminada' });
-    } catch {
-        res.status(500).json({ error: 'Error al eliminar notificación' });
-    }
-});
-
 // DELETE /api/notificaciones/todas/:usuario_id — Elimina todas las notificaciones del usuario.
 router.delete('/notificaciones/todas/:usuario_id', async (req, res) => {
     try {
@@ -189,6 +179,16 @@ router.delete('/notificaciones/todas/:usuario_id', async (req, res) => {
         res.json({ mensaje: 'Notificaciones eliminadas' });
     } catch {
         res.status(500).json({ error: 'Error al eliminar notificaciones' });
+    }
+});
+
+// DELETE /api/notificaciones/:id — Elimina una notificación concreta por su ID.
+router.delete('/notificaciones/:id', async (req, res) => {
+    try {
+        await withDb(c => c.execute('DELETE FROM notificaciones WHERE id = ?', [req.params.id]));
+        res.json({ mensaje: 'Notificación eliminada' });
+    } catch {
+        res.status(500).json({ error: 'Error al eliminar notificación' });
     }
 });
 
@@ -205,7 +205,7 @@ router.get('/siguiendo/:usuario_id/resenas', async (req, res) => {
              JOIN usuarios u ON r.usuario_id = u.id
              JOIN seguidores s ON s.seguido_id = u.id
              WHERE s.seguidor_id = ?
-             ORDER BY r.fecha_creada DESC
+             ORDER BY r.fecha_actualizada DESC
              LIMIT 15`,
             [req.params.usuario_id]
         ));

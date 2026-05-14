@@ -194,35 +194,17 @@ router.get('/juegos/novedades', async (req, res) => {
     }
 });
 
-// GET /api/traducir?q=texto — Proxy de traducción EN→ES usando MyMemory (gratis, sin clave).
-// Para textos largos divide en fragmentos de ≤450 chars en límites de frase y los traduce en paralelo.
-// Si la traducción falla, devuelve { traducido: '' } sin lanzar error al cliente.
+// GET /api/traducir?q=texto — Proxy de traducción EN→ES usando el endpoint público de Google Translate.
+// No requiere clave API. Si falla, devuelve { traducido: '' } sin lanzar error al cliente.
 router.get('/traducir', async (req, res) => {
     const texto = req.query.q;
     if (!texto) return res.json({ traducido: '' });
     try {
-        const MAX = 450;
-        const traducirFragmento = (fragmento) =>
-            axios.get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(fragmento)}&langpair=en|es`)
-                .then(r => r.data.responseData?.translatedText || '');
-
-        if (texto.length <= MAX) {
-            return res.json({ traducido: await traducirFragmento(texto) });
-        }
-
-        const fragmentos = [];
-        let restante = texto;
-        while (restante.length > MAX) {
-            let corte = restante.lastIndexOf('. ', MAX);
-            if (corte === -1) corte = restante.lastIndexOf(' ', MAX);
-            if (corte === -1) corte = MAX;
-            fragmentos.push(restante.slice(0, corte + 1).trim());
-            restante = restante.slice(corte + 1).trim();
-        }
-        if (restante) fragmentos.push(restante);
-
-        const partes = await Promise.all(fragmentos.map(traducirFragmento));
-        res.json({ traducido: partes.join(' ') });
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q=${encodeURIComponent(texto)}`;
+        const r = await axios.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        // La respuesta es un array anidado: [[["texto traducido", "texto original", ...],...],...]
+        const traducido = r.data[0]?.map(seg => seg[0]).join('') || '';
+        res.json({ traducido });
     } catch {
         res.json({ traducido: '' });
     }

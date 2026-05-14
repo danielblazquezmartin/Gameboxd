@@ -91,7 +91,7 @@ router.get('/resenas/usuario/:usuario_id', async (req, res) => {
              FROM resenas r
              JOIN juegos j ON r.juego_id = j.id
              WHERE r.usuario_id = ?
-             ORDER BY r.fecha_creada DESC`,
+             ORDER BY r.fecha_actualizada DESC`,
             [req.params.usuario_id]
         ));
         res.json(rows);

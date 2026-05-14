@@ -22,47 +22,79 @@ popd
 set "SQL=%RAIZ%\sql.sql"
 set "DOCKER_EXE=C:\Program Files\Docker\Docker\Docker Desktop.exe"
 
-:: --- Buscar XAMPP ---
-set "XAMPP_DIR="
-if exist "C:\xampp\mysql\bin\mysql.exe"                          set "XAMPP_DIR=C:\xampp"
-if exist "D:\xampp\mysql\bin\mysql.exe" if not defined XAMPP_DIR set "XAMPP_DIR=D:\xampp"
-if exist "E:\xampp\mysql\bin\mysql.exe" if not defined XAMPP_DIR set "XAMPP_DIR=E:\xampp"
-if exist "F:\xampp\mysql\bin\mysql.exe" if not defined XAMPP_DIR set "XAMPP_DIR=F:\xampp"
-set "PF86=%ProgramFiles(x86)%"
-if exist "%ProgramFiles%\xampp\mysql\bin\mysql.exe"  if not defined XAMPP_DIR set "XAMPP_DIR=%ProgramFiles%\xampp"
-if exist "%PF86%\xampp\mysql\bin\mysql.exe"          if not defined XAMPP_DIR set "XAMPP_DIR=%PF86%\xampp"
+:: --- Comprobar Node.js ---
+node --version >nul 2>&1
+if %errorlevel% neq 0 goto instalar_node
+goto node_listo
 
-if not defined XAMPP_DIR (
-    echo.
-    echo  [!] XAMPP no encontrado. Descargando instalador...
+:instalar_node
+echo  [!] Node.js no encontrado. Instalando...
+winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+set "PATH=C:\Program Files\nodejs;%PATH%"
+echo  [OK] Node.js instalado.
+
+:node_listo
+if exist "%RAIZ%\frontend\node_modules" goto skip_npm_frontend
+echo  Instalando dependencias del frontend...
+pushd "%RAIZ%\frontend"
+npm install --silent
+popd
+:skip_npm_frontend
+
+if exist "%RAIZ%\backend\node_modules" goto skip_npm_backend
+echo  Instalando dependencias del backend...
+pushd "%RAIZ%\backend"
+npm install --silent
+popd
+:skip_npm_backend
+
+:: :: --- Buscar XAMPP ---
+:check_xampp
+set "XAMPP_DIR="
+:: Busqueda en unidades comunes
+if exist "C:\xampp\mysql\bin\mysql.exe" set "XAMPP_DIR=C:\xampp"
+if exist "D:\xampp\mysql\bin\mysql.exe" if not defined XAMPP_DIR set "XAMPP_DIR=D:\xampp"
+
+if defined XAMPP_DIR goto xampp_detectado
+
+echo.
+echo  [!] XAMPP no detectado en el sistema.
+echo  ------------------------------------------------
+set /p "choice=¿Deseas descargar el instalador automaticamente? (S/N): "
+
+if /i "!choice!"=="S" (
+    echo  [1/2] Descargando instalador...
     set "XAMPP_INSTALLER=%temp%\xampp-installer.exe"
-    curl -L --progress-bar -o "!XAMPP_INSTALLER!" "https://sourceforge.net/projects/xampp/files/XAMPP%%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download"
-    if !errorlevel! neq 0 (
-        echo  [!] Descarga fallida.
-        pause
-        exit /b 1
+    powershell -Command "$ProgressPreference='Continue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://sourceforge.net/projects/xampp/files/XAMPP%%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download' -OutFile '!XAMPP_INSTALLER!' -UseBasicParsing -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'"
+    if exist "!XAMPP_INSTALLER!" (
+        echo  [2/2] Lanzando instalador...
+        echo  RECUERDA: Instala XAMPP en la ruta por defecto (C:\xampp).
+        start "" "!XAMPP_INSTALLER!"
+    ) else (
+        echo  [!] Error al descargar. Por favor, bajalo de: https://www.apachefriends.org/
     )
-    echo  Instalando XAMPP... Usa la ruta por defecto ^(C:\xampp^).
-    start /wait "" "!XAMPP_INSTALLER!"
-    echo.
-    if exist "C:\xampp\mysql\bin\mysql.exe"   set "XAMPP_DIR=C:\xampp"
-    if exist "D:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=D:\xampp"
-    if exist "E:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=E:\xampp"
-    if exist "F:\xampp\mysql\bin\mysql.exe"   if not defined XAMPP_DIR set "XAMPP_DIR=F:\xampp"
-    if not defined XAMPP_DIR (
-        echo  [!] XAMPP no encontrado tras instalar. Asegurate de instalarlo en C:\xampp.
-        pause
-        exit /b 1
-    )
-    echo  [OK] XAMPP instalado en !XAMPP_DIR!
 )
 
+echo.
+echo  [ESPERANDO] Por favor, completa la instalacion de XAMPP.
+echo  El script detectara automaticamente cuando termines...
+
+:loop_wait_xampp
+timeout /t 5 /nobreak >nul
+if exist "C:\xampp\mysql\bin\mysql.exe" (set "XAMPP_DIR=C:\xampp" & goto xampp_detectado)
+if exist "D:\xampp\mysql\bin\mysql.exe" (set "XAMPP_DIR=D:\xampp" & goto xampp_detectado)
+goto loop_wait_xampp
+
+:xampp_detectado
+echo.
+echo  [OK] XAMPP detectado en: !XAMPP_DIR!
+
+:: Definicion de rutas para el resto del script
 set "MYSQL=%XAMPP_DIR%\mysql\bin\mysql.exe"
 set "MYSQLD=%XAMPP_DIR%\mysql\bin\mysqld.exe"
 set "APACHE=%XAMPP_DIR%\apache\bin\httpd.exe"
 set "XAMPP_CTRL=%XAMPP_DIR%\xampp-control.exe"
 
-echo.
 echo  ================================================
 echo     GAMEBOXD - Despliegue Local
 echo  ================================================
@@ -82,7 +114,7 @@ goto check_docker_running
 :instalar_docker
 echo.
 echo  [!] Docker Desktop NO esta instalado. Descargando...
-curl -L --progress-bar -o "%temp%\DockerDesktopInstaller.exe" "https://desktop.docker.com/win/main/amd64/Docker%%20Desktop%%20Installer.exe"
+curl -L --ssl-no-revoke --progress-bar -o "%temp%\DockerDesktopInstaller.exe" "https://desktop.docker.com/win/main/amd64/Docker%%20Desktop%%20Installer.exe"
 if %errorlevel% neq 0 (
     echo  [!] Descarga fallida.
     pause
@@ -121,6 +153,22 @@ if %errorlevel% neq 0 goto wait_docker
 
 :docker_listo
 echo  [OK] Docker en ejecucion.
+
+:: Configurar mirror de registro si no esta ya en settings.json (evita bloqueos CDN Cloudflare)
+powershell -Command "& { $sf = [Environment]::GetFolderPath('ApplicationData') + '\Docker\settings.json'; if (Test-Path $sf) { $s = [IO.File]::ReadAllText($sf) | ConvertFrom-Json; if (-not $s.registryMirrors -or $s.registryMirrors.Count -eq 0) { Add-Member -InputObject $s -NotePropertyName 'registryMirrors' -NotePropertyValue @('https://mirror.gcr.io') -Force; [IO.File]::WriteAllText($sf, ($s | ConvertTo-Json -Depth 50)); Write-Host MIRROR_ADDED } else { Write-Host MIRROR_OK } }" > "%temp%\mirror_result.txt" 2>nul
+set /p MIRROR_RESULT=<"%temp%\mirror_result.txt"
+del "%temp%\mirror_result.txt" >nul 2>&1
+if not "!MIRROR_RESULT!"=="MIRROR_ADDED" goto mirror_done
+echo      Mirror de registro configurado. Reiniciando Docker...
+taskkill /f /im "Docker Desktop.exe" >nul 2>&1
+timeout /t 3 /nobreak >nul
+if exist "%DOCKER_EXE%" (start "" "%DOCKER_EXE%") else (start "" "Docker Desktop")
+:wait_docker_mirror
+timeout /t 6 /nobreak >nul
+docker info >nul 2>&1
+if %errorlevel% neq 0 goto wait_docker_mirror
+echo  [OK] Docker listo con mirror configurado.
+:mirror_done
 echo.
 
 

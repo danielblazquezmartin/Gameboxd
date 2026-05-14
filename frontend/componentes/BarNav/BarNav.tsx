@@ -55,7 +55,10 @@ export default function Navbar() {
 
   const abrirAmigos = () => {
     setAmigosAbierto(true);
-    setConteoNoLeidas(0);
+    if (conteoNoLeidas > 0 && usuario) {
+      setConteoNoLeidas(0);
+      fetch(`/api/notificaciones/leidas/todas/${usuario.id}`, { method: "PUT" }).catch(() => {});
+    }
   };
 
   return (

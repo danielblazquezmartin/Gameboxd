@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 
 android {
     namespace "com.gameboxd.app"
@@ -52,3 +53,6 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Android Studio (Iguana+) requests this task on sync even for Groovy build scripts
+tasks.maybeCreate('prepareKotlinBuildScriptModel')
