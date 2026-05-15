@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import { CREDENCIALES_DEMO } from "@/lib/datos-demo";
 import { hayConexion } from "@/lib/sincronizacion";
+import "./LoginModal.css";
 
 interface Props {
   onLogin: (user: any) => void;
@@ -97,55 +98,63 @@ export default function LoginModal({ onLogin }: Props) {
   if (!abierto) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center"
-      onClick={() => setAbierto(false)}
-    >
-      <div
-        className="w-full max-w-[400px] bg-zinc-900 border border-white/10 p-8 rounded-[2.5rem] shadow-2xl mx-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-extrabold">
+    <div className="fondo-login" onClick={() => setAbierto(false)}>
+
+      {/* ── Tarjeta central; stopPropagation evita cerrar al clicar dentro ── */}
+      <div className="tarjeta-login" onClick={(e) => e.stopPropagation()}>
+
+        {/* ── Título: cambia según el modo activo ── */}
+        <div className="cabecera-login">
+          <h1 className="titulo-login">
             {modoLogin ? "Bienvenido" : "Crea tu cuenta"}
           </h1>
         </div>
-        <div className="space-y-4">
+
+        {/* ── Campos del formulario ── */}
+        <div className="campos-login">
+
+          {/* Campo de alias solo visible en modo registro */}
           {!modoLogin && (
             <input
               type="text"
               placeholder="Alias"
-              className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40"
+              className="campo-login"
               onChange={(e) => setUsername(e.target.value)}
             />
           )}
+
           <input
             type="email"
             placeholder="Email"
-            className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40"
+            className="campo-login"
             onChange={(e) => setEmail(e.target.value)}
           />
+
           <input
             type="password"
             placeholder="Contraseña"
-            className="w-full bg-black/40 border border-white/5 p-4 rounded-2xl outline-none focus:ring-2 ring-green-500/40"
+            className="campo-login"
             onChange={(e) => setPassword(e.target.value)}
           />
+
+          {/* Mensaje de error de autenticación o validación */}
           {errorAuth && (
-            <p className="text-red-400 text-sm text-center">{errorAuth}</p>
+            <p className="error-login">{errorAuth}</p>
           )}
-          <button
-            onClick={autenticar}
-            className="w-full bg-green-500 text-black font-bold py-4 rounded-2xl hover:bg-green-400 transition-all"
-          >
+
+          {/* Botón principal: "Entrar" en login, "Registrar" en registro */}
+          <button onClick={autenticar} className="btn-login">
             {cargando ? "Cargando..." : modoLogin ? "Entrar" : "Registrar"}
           </button>
+
+          {/* Enlace para alternar entre login y registro */}
           <button
             onClick={() => { setModoLogin(!modoLogin); setErrorAuth(""); }}
-            className="w-full text-zinc-500 text-sm mt-4"
+            className="btn-cambiar-modo"
           >
             {modoLogin ? "¿No tienes cuenta? Regístrate" : "¿Ya tienes cuenta? Inicia sesión"}
           </button>
+
         </div>
       </div>
     </div>

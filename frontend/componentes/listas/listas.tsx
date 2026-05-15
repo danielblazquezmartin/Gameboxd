@@ -125,23 +125,27 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
   const coverSrc = obtenerPortada();
 
   return (
-    <div className="listas-overlay" onClick={onClose}>
-      <div className="listas-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="fondo-listas" onClick={onClose}>
 
-        <div className="listas-header">
+      {/* ── Tarjeta del modal; stopPropagation evita cerrar al clicar dentro ── */}
+      <div className="modal-listas" onClick={(e) => e.stopPropagation()}>
+
+        {/* ── Cabecera: miniatura del juego + nombre + botón cerrar ── */}
+        <div className="cabecera-listas">
           {coverSrc && (
-            <img src={coverSrc} alt={game.name} className="listas-cover" />
+            <img src={coverSrc} alt={game.name} className="portada-lista" />
           )}
-          <div className="listas-header-info">
-            <p className="listas-label">Añadir a lista</p>
-            <p className="listas-game-name">{game.name}</p>
+          <div className="info-cabecera">
+            <p className="etiqueta-accion">Añadir a lista</p>
+            <p className="nombre-juego-lista">{game.name}</p>
           </div>
-          <button onClick={onClose} className="listas-close">✕</button>
+          <button onClick={onClose} className="btn-cerrar-listas">✕</button>
         </div>
 
-        <div className="listas-scroll">
+        {/* ── Cuerpo desplazable: filas con checkbox por cada lista del usuario ── */}
+        <div className="cuerpo-listas">
           {listasUsuario.length === 0 && !crearListaAbierto && (
-            <p className="listas-empty">No tienes listas todavía</p>
+            <p className="mensaje-vacio">No tienes listas todavía</p>
           )}
           {listasUsuario.map((lista) => {
             const listaId = String(lista.id);
@@ -152,13 +156,14 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
                 key={lista.id}
                 onClick={() => alternarEnLista(listaId)}
                 disabled={toggling}
-                className="listas-row"
+                className="fila-lista"
               >
-                <span className={`listas-checkbox ${marcada ? "listas-checkbox--on" : ""}`}>
-                  {marcada && <span className="listas-check">✓</span>}
+                {/* Casilla visual: verde con ✓ si el juego está en la lista */}
+                <span className={`casilla-lista ${marcada ? "casilla-lista--marcada" : ""}`}>
+                  {marcada && <span className="marca-lista">✓</span>}
                 </span>
                 <span className="listas-nombre">{lista.nombre}</span>
-                <span className="listas-count">
+                <span className="contador-lista">
                   {lista.juegos_count ?? 0} {lista.juegos_count === 1 ? "juego" : "juegos"}
                 </span>
               </button>
@@ -166,14 +171,17 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
           })}
         </div>
 
-        <div className="listas-footer">
+        {/* ── Pie: botón confirmar + sección de crear nueva lista ── */}
+        <div className="pie-listas">
           {!crearListaAbierto && (
             <button onClick={onClose} className="listas-btn-confirmar">
               Confirmar
             </button>
           )}
+
+          {/* Formulario de nueva lista (visible al pulsar "+ Nueva lista") */}
           {crearListaAbierto ? (
-            <div className="listas-create-form">
+            <div className="formulario-crear-lista">
               <input
                 type="text"
                 placeholder="Nombre de la lista"
@@ -181,9 +189,9 @@ export default function ListasModal({ user, game, isOpen, onClose }: ListasModal
                 onChange={(e) => setNuevaListaNombre(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && crearLista()}
                 autoFocus
-                className="listas-input"
+                className="campo-crear-lista"
               />
-              <div className="listas-create-actions">
+              <div className="acciones-crear-lista">
                 <button
                   onClick={crearLista}
                   disabled={creandoLista || !nuevaListaNombre.trim()}

@@ -350,8 +350,10 @@ export default function PaginaPerfil() {
     : resenasConTexto;
 
   const actividadReciente = resenas.slice(0, 4);
-  // sugeridos: juegos ya valorados por el usuario, usados como opciones en selectores de favoritos y listas
-  const sugeridos: JuegoFav[] = resenas.map((r) => ({ igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: normalizarPortada(r.cover_url) }));
+  // sugeridos: juegos ya valorados por el usuario, deduplicados por igdb_id para evitar keys duplicadas en React
+  const sugeridos: JuegoFav[] = [...new Map(
+    resenas.map((r) => [String(r.igdb_id), { igdb_id: String(r.igdb_id), titulo: r.titulo, cover_url: normalizarPortada(r.cover_url) }])
+  ).values()];
 
   const TAB_LABELS: Record<Pestana, string> = { perfil: "Perfil", diario: "Reseñas", listas: "Listas", pendientes: "Pendientes" };
 

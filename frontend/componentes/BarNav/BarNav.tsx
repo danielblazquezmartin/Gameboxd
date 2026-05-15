@@ -63,41 +63,45 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="nav-container">
-        <Link href="/" className="nav-logo">
-          <span className="logo-text-game">GAME</span>
-          <span className="logo-text-boxd">BOXD</span>
+      <nav className="barra-nav">
+
+        {/* ── Logo ── */}
+        <Link href="/" className="logo-nav">
+          <span className="texto-game">GAME</span>
+          <span className="texto-boxd">BOXD</span>
         </Link>
 
-        <div className="nav-menu">
-          <Link href="/" className="nav-link-discover">
-            Descubrir
-          </Link>
+        <div className="menu-nav">
+          <Link href="/" className="enlace-descubrir">Descubrir</Link>
 
+          {/* ── Menú con sesión activa ── */}
           {usuario ? (
-            <div className="nav-user-section">
-              <span className="nav-user-badge">
-                @{usuario.username?.toLowerCase()}
-              </span>
-              <Link href="/perfil" className="nav-btn-profile">
-                Mi Perfil
-              </Link>
-              <button className="nav-btn-amigos" onClick={abrirAmigos}>
+            <div className="seccion-usuario">
+              {/* Alias en monoespaciado; oculto en móvil */}
+              <span className="etiqueta-usuario">@{usuario.username?.toLowerCase()}</span>
+
+              <Link href="/perfil" className="btn-perfil-nav">Mi Perfil</Link>
+
+              {/* Botón Social: abre el modal de amigos y marca notificaciones como leídas */}
+              <button className="btn-amigos-nav" onClick={abrirAmigos}>
                 Social
                 {conteoNoLeidas > 0 && (
-                  <span className="nav-badge">{conteoNoLeidas > 9 ? "9+" : conteoNoLeidas}</span>
+                  <span className="badge-notificaciones">{conteoNoLeidas > 9 ? "9+" : conteoNoLeidas}</span>
                 )}
               </button>
-              <button onClick={cerrarSesion} className="nav-btn-logout">
-                <span className="nav-logout-text">Salir</span>
-                <svg xmlns="http://www.w3.org/2000/svg" className="nav-logout-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+
+              {/* Botón cerrar sesión: texto oculto en móvil, solo icono */}
+              <button onClick={cerrarSesion} className="btn-salir-nav">
+                <span className="texto-salir">Salir</span>
+                <svg xmlns="http://www.w3.org/2000/svg" className="icono-salir" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
               </button>
             </div>
           ) : (
+            /* Dispara el evento global que abre el LoginModal */
             <button
-              className="nav-btn-login"
+              className="btn-iniciar-sesion"
               onClick={() => window.dispatchEvent(new CustomEvent("openLogin"))}
             >
               Iniciar Sesión
@@ -106,6 +110,7 @@ export default function Navbar() {
         </div>
       </nav>
 
+      {/* Modal de amigos/notificaciones; se monta solo cuando está abierto */}
       {amigosAbierto && usuario && (
         <AmigosModal userId={usuario.id} onClose={() => setAmigosAbierto(false)} />
       )}

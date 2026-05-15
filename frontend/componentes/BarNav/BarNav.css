@@ -1,24 +1,42 @@
-@import "tailwindcss" reference;
-
-.nav-container {
-  @apply flex justify-between items-center mb-10 bg-zinc-900/80 backdrop-blur-md p-5 rounded-3xl border border-white/5 sticky top-0 z-50 shadow-2xl;
+/* ── Barra de navegación: sticky en la parte superior ── */
+.barra-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2.5rem;
+  background: rgba(24, 24, 27, 0.8);
+  backdrop-filter: blur(12px);
+  padding: 1.25rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
 }
 
-.nav-logo {
-  @apply font-black text-2xl tracking-tighter hover:scale-105 transition-transform flex items-center;
+/* ── Logo GAME + BOXD en dos colores ── */
+.logo-nav {
+  font-weight: 900;
+  font-size: 1.5rem;
+  letter-spacing: -0.05em;
   font-style: italic;
-  gap: 0;
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
   text-decoration: none;
+  gap: 0;
 }
+.logo-nav:hover { transform: scale(1.05); }
 
-.logo-text-game {
+.texto-game {
   color: #ffffff;
   text-shadow:
     0 0 12px rgba(255, 255, 255, 0.55),
     0 0 28px rgba(255, 255, 255, 0.25);
 }
 
-.logo-text-boxd {
+.texto-boxd {
   color: #22c55e;
   text-shadow:
     0 0 12px rgba(34, 197, 94, 0.7),
@@ -26,72 +44,143 @@
     0 0 55px rgba(34, 197, 94, 0.2);
 }
 
-.nav-menu {
-  @apply flex gap-8 items-center;
+/* ── Menú derecho ── */
+.menu-nav {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
 }
 
-.nav-link-discover {
-  @apply text-zinc-400 hover:text-green-500 transition-colors text-sm font-bold uppercase tracking-widest;
+.enlace-descubrir {
+  color: #a1a1aa;
+  transition: color 0.15s;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+}
+.enlace-descubrir:hover { color: #22c55e; }
+
+/* ── Sección de usuario autenticado ── */
+.seccion-usuario {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
 }
 
-.nav-user-section {
-  @apply flex gap-6 items-center;
+/* Alias del usuario en monoespaciado; oculto en móvil */
+.etiqueta-usuario {
+  color: #71717a;
+  font-size: 0.75rem;
+  font-family: 'Courier New', monospace;
+  display: none;
 }
 
-.nav-user-badge {
-  @apply text-zinc-500 text-xs font-mono hidden md:block;
+.btn-perfil-nav {
+  background: #fff;
+  color: #000;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+.btn-perfil-nav:hover { background: #22c55e; }
+
+/* Botón Social con badge de notificaciones no leídas */
+.btn-amigos-nav {
+  position: relative;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e4e4e7;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-amigos-nav:hover { background: rgba(255, 255, 255, 0.12); }
+
+.badge-notificaciones {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 900;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.2rem;
 }
 
-.nav-btn-profile {
-  @apply bg-white text-black px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-green-500 hover:text-black transition-all shadow-lg shadow-white/5;
+.btn-salir-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #71717a;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.btn-salir-nav:hover { color: #ef4444; }
+
+.texto-salir {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
 }
 
-.nav-btn-logout {
-  @apply flex items-center gap-2 text-zinc-500 hover:text-red-500 transition-colors;
+.icono-salir {
+  height: 1rem;
+  width: 1rem;
 }
 
-.nav-logout-text {
-  @apply text-xs font-bold uppercase tracking-tighter;
+/* ── Botón de login (usuario no autenticado) ── */
+.btn-iniciar-sesion {
+  background: #22c55e;
+  color: #000;
+  padding: 0.625rem 1.5rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s;
+  box-shadow: 0 10px 25px rgba(34, 197, 94, 0.2);
 }
+.btn-iniciar-sesion:hover { background: #4ade80; }
 
-.nav-logout-icon {
-  @apply h-4 w-4;
-}
-
-.nav-btn-login {
-  @apply bg-green-500 text-black px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-green-400 transition-all shadow-lg shadow-green-500/20;
+/* ── Responsive ── */
+@media (min-width: 768px) {
+  .etiqueta-usuario { display: block; }
 }
 
 @media (max-width: 640px) {
-  .nav-container {
-    @apply p-2 rounded-xl mb-3;
+  .barra-nav {
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    margin-bottom: 0.75rem;
     gap: 0.5rem;
   }
-  .nav-menu {
-    @apply gap-2;
-  }
-  .nav-logo {
-    @apply text-base;
-  }
-  .nav-link-discover {
-    display: none;
-  }
-  .nav-user-section {
-    @apply gap-2;
-  }
-  .nav-btn-profile {
-    @apply px-3 py-2 text-xs;
-  }
-  .nav-btn-login {
-    @apply px-3 py-2 text-xs;
-  }
-  .nav-btn-amigos {
-    @apply px-3 py-2 text-xs;
-  }
-  .nav-logout-text {
-    display: none;
-  }
-  .nav-user-badge {
-    display: none;
-  }
+  .menu-nav { gap: 0.5rem; }
+  .logo-nav { font-size: 1rem; }
+  .enlace-descubrir { display: none; }
+  .seccion-usuario { gap: 0.5rem; }
+  .btn-perfil-nav { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
+  .btn-iniciar-sesion { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
+  .btn-amigos-nav { padding: 0.5rem 0.75rem; font-size: 0.75rem; }
+  .texto-salir { display: none; }
+  .etiqueta-usuario { display: none; }
 }

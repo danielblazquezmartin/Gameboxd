@@ -44,19 +44,25 @@ export default function TopJuegos() {
   const lista = filtroActivo ? juegosFiltrados : populares;
 
   return (
-    <section className="top-section">
-      <div className="top-games">
-        <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
-          <span className="w-2 h-8 bg-purple-500 rounded-full"></span>
+    <section className="seccion-top">
+
+      {/* ── Columna izquierda: título y cuadrícula de portadas ── */}
+      <div className="juegos-top">
+        <h3 className="titulo-top">
+          <span className="acento-top" />
+          {/* Muestra el nombre del género activo o "Top 20" si no hay filtro */}
           {filtroActivo ? filtroActivo : "Top 20"}
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+
+        {/* ── Cuadrícula de tarjetas de juego ── */}
+        <div className="cuadricula-top">
           {lista.map((juego: any, index: number) => (
             <div
               key={juego.id}
-              className="relative bg-zinc-900 rounded-2xl overflow-hidden border border-white/5 hover:border-purple-500/50 transition-all cursor-pointer group"
+              className="tarjeta-top"
               onClick={() => abrirDetalle(juego)}
             >
+              {/* Portada: usa box_art_url de Twitch o cover.url de IGDB según el origen */}
               <img
                 src={
                   juego.box_art_url
@@ -64,27 +70,29 @@ export default function TopJuegos() {
                     : (normalizarPortada(juego.cover?.url) || "https://via.placeholder.com/300x400")
                 }
                 alt={juego.name}
-                className="w-full h-64 object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+                className="portada-top"
               />
+              {/* Insignia #N solo visible sin filtro activo */}
               {!filtroActivo && (
-                <div className="absolute top-2 left-2 bg-purple-500 text-black text-[10px] font-black px-2 py-1 rounded-lg">
-                  #{index + 1}
-                </div>
+                <div className="insignia-posicion">#{index + 1}</div>
               )}
-              <div className="p-2">
-                <p className="text-xs font-bold truncate">{juego.name}</p>
+              <div className="pie-tarjeta">
+                <p className="nombre-juego-top">{juego.name}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="top-filtros">
+
+      {/* ── Columna derecha: panel de filtros por género ── */}
+      <div className="filtros-top">
         <Filtros
           filtroActivo={filtroActivo}
           onFiltrar={(juegos, genero) => { setJuegosFiltrados(juegos); setFiltroActivo(genero); }}
           onLimpiar={() => { setFiltroActivo(null); setJuegosFiltrados([]); }}
         />
       </div>
+
     </section>
   );
 }

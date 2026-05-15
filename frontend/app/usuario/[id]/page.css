@@ -252,8 +252,8 @@
   touch-action: manipulation;
 }
 .pestana-btn:hover { color: #a1a1aa; }
-.pestana-btn.active { color: #fff; }
-.pestana-btn.active::after {
+.pestana-btn.activa { color: #fff; }
+.pestana-btn.activa::after {
   content: "";
   position: absolute;
   bottom: -1px;

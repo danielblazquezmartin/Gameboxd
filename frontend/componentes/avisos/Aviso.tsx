@@ -48,18 +48,28 @@ export default function Aviso() {
 
   return (
     <div className="avisos-contenedor">
+
+      {/* ── Cola de toasts; cada uno desaparece a los 3 s automáticamente ── */}
       {avisos.map((a) => (
-        <div key={a.id} className={`aviso aviso--${a.tipo === "success" ? "exito" : a.tipo === "error" ? "error" : "info"}`}>{a.msg}</div>
+        <div
+          key={a.id}
+          className={`aviso aviso--${a.tipo === "success" ? "exito" : a.tipo === "error" ? "error" : "info"}`}
+        >
+          {a.msg}
+        </div>
       ))}
+
+      {/* ── Diálogo de confirmación; bloquea hasta que el usuario responde ── */}
       {confirmacion && (
         <div className="aviso-confirmacion">
-          <p className="aviso-confirmacion-msg">{confirmacion.msg}</p>
+          <p className="aviso-confirmacion-mensaje">{confirmacion.msg}</p>
           <div className="aviso-confirmacion-botones">
-            <button className="aviso-confirmacion-ok" onClick={() => responder(true)}>Confirmar</button>
+            <button className="btn-aceptar-confirmacion" onClick={() => responder(true)}>Confirmar</button>
             <button className="aviso-confirmacion-cancelar" onClick={() => responder(false)}>Cancelar</button>
           </div>
         </div>
       )}
+
     </div>
   );
 }

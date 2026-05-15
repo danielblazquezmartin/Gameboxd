@@ -1,32 +1,25 @@
 @import "tailwindcss" reference;
 
-.modal-overlay {
+/* ── Fondo oscuro del modal ── */
+.fondo-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  animation: fadeIn 0.2s ease-out;
+  animation: aparecerFondo 0.2s ease-out;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    backdrop-filter: blur(0px);
-  }
-  to {
-    opacity: 1;
-    backdrop-filter: blur(8px);
-  }
+@keyframes aparecerFondo {
+  from { opacity: 0; backdrop-filter: blur(0px); }
+  to   { opacity: 1; backdrop-filter: blur(8px); }
 }
 
-.modal-content {
+/* ── Tarjeta central del modal ── */
+.contenido-modal {
   background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 1.75rem;
@@ -35,22 +28,16 @@
   max-width: 450px;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6), 0 0 60px rgba(34, 197, 94, 0.08);
   position: relative;
-  backdrop-filter: blur(20px);
-  animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: deslizarArriba 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes deslizarArriba {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-.close-btn {
+/* ── Botón cerrar ── */
+.btn-cerrar {
   position: absolute;
   top: 1rem;
   right: 1rem;
@@ -65,20 +52,17 @@
   align-items: center;
   justify-content: center;
 }
+.btn-cerrar:hover { color: #22c55e; transform: scale(1.2) rotate(90deg); }
 
-.close-btn:hover {
-  color: #22c55e;
-  transform: scale(1.2) rotate(90deg);
-}
-
-.modal-header {
+/* ── Cabecera: portada + título ── */
+.cabecera-modal {
   text-align: center;
   margin-bottom: 1.75rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.modal-cover {
+.portada-modal {
   width: 130px;
   height: 175px;
   object-fit: cover;
@@ -87,28 +71,60 @@
   box-shadow: 0 10px 30px rgba(34, 197, 94, 0.2);
   border: 2px solid rgba(34, 197, 94, 0.3);
   transition: all 0.3s ease;
+  display: block;
 }
-
-.modal-cover:hover {
+.portada-modal:hover {
   box-shadow: 0 15px 40px rgba(34, 197, 94, 0.3);
   border-color: rgba(34, 197, 94, 0.6);
   transform: scale(1.02);
 }
 
-.modal-header h2 {
+.cabecera-modal h2 {
   font-size: 1.5rem;
   margin: 0;
-  color: #ffffff;
+  color: #fff;
   font-weight: 900;
   letter-spacing: -0.02em;
   text-transform: capitalize;
 }
 
-.rating-section {
-  margin-bottom: 1.75rem;
+.indicador-edicion {
+  color: #22c55e;
+  font-size: 0.78rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0;
 }
 
-.rating-section label {
+/* ── Selector de modo: con reseña / solo puntuar ── */
+.selector-modo {
+  display: flex;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 0.75rem;
+  padding: 0.25rem;
+  margin-bottom: 1.5rem;
+  gap: 0.25rem;
+}
+
+.btn-modo {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #71717a;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.btn-modo.activo { background: #22c55e; color: #000; }
+
+/* ── Sección de puntuación ── */
+.seccion-puntuacion { margin-bottom: 1.75rem; }
+
+.seccion-puntuacion label {
   display: block;
   font-weight: 700;
   margin-bottom: 0.75rem;
@@ -118,39 +134,50 @@
   letter-spacing: 0.05em;
 }
 
-.estrellas-selector {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
+.valor-puntuacion {
+  font-size: 0.8rem;
+  color: #22c55e;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-.star {
+/* ── Estrellas interactivas ── */
+.estrellas-selector { display: flex; gap: 0.75rem; justify-content: center; }
+
+.estrella-interactiva {
+  position: relative;
+  display: inline-block;
   font-size: 2.5rem;
   cursor: pointer;
-  color: #52525b;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   user-select: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+  transition: transform 0.1s;
+  line-height: 1;
+}
+.estrella-interactiva:hover { transform: scale(1.15); }
+
+.estrella-fondo {
+  color: #52525b;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
 }
 
-.star:hover {
+.estrella-relleno {
+  position: absolute;
+  top: 0; left: 0;
+  overflow: hidden;
   color: #22c55e;
-  transform: scale(1.2) rotate(-15deg);
-  filter: drop-shadow(0 4px 12px rgba(34, 197, 94, 0.5));
+  text-shadow: 0 0 15px rgba(34,197,94,0.7);
+  white-space: nowrap;
+  display: block;
+  pointer-events: none;
 }
 
-.star.active {
-  color: #22c55e;
-  text-shadow: 0 0 15px rgba(34, 197, 94, 0.7);
-  transform: scale(1.15);
-  filter: drop-shadow(0 0 20px rgba(34, 197, 94, 0.6));
-}
+/* ── Sección de reseña escrita ── */
+.seccion-resena { margin-bottom: 1.5rem; }
 
-.review-section {
-  margin-bottom: 1.5rem;
-}
-
-.review-section label {
+.seccion-resena label {
   display: block;
   font-weight: 700;
   margin-bottom: 0.5rem;
@@ -169,15 +196,11 @@ textarea {
   border-radius: 1rem;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 0.875rem;
-  color: #ffffff;
+  color: #fff;
   resize: none;
   transition: all 0.3s ease;
 }
-
-textarea::placeholder {
-  color: #71717a;
-}
-
+textarea::placeholder { color: #71717a; }
 textarea:focus {
   outline: none;
   border-color: #22c55e;
@@ -185,121 +208,21 @@ textarea:focus {
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
 }
 
-.char-count {
+.pie-resena { display: flex; justify-content: flex-end; margin-top: 0.35rem; }
+
+.contador-caracteres {
   display: block;
   text-align: right;
   font-size: 0.75rem;
   color: #71717a;
-  margin-top: 0.35rem;
   font-family: 'Courier New', monospace;
   transition: color 0.2s;
 }
+.insuficiente { color: #ef4444; }
+.suficiente   { color: #22c55e; }
 
-.submit-btn {
-  width: 100%;
-  padding: 0.875rem;
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-  color: #000000;
-  border: none;
-  border-radius: 1rem;
-  cursor: pointer;
-  font-weight: 900;
-  font-size: 0.95rem;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  tracking-tighter: true;
-}
-
-.submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-  box-shadow: 0 12px 30px rgba(34, 197, 94, 0.5);
-  transform: translateY(-3px);
-}
-
-.submit-btn:active:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
-}
-
-.submit-btn:disabled {
-  background: #52525b;
-  cursor: not-allowed;
-  opacity: 0.5;
-  box-shadow: none;
-}
-
-/* ── Medias estrellas interactivas ── */
-.estrella-interactiva {
-  position: relative;
-  display: inline-block;
-  font-size: 2.5rem;
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.1s;
-  line-height: 1;
-}
-
-.estrella-interactiva:hover { transform: scale(1.15); }
-
-.estrella-fondo {
-  color: #52525b;
-  display: block;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
-}
-
-.estrella-relleno {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  color: #22c55e;
-  text-shadow: 0 0 15px rgba(34,197,94,0.7);
-  white-space: nowrap;
-  display: block;
-  pointer-events: none;
-}
-
-.rating-value {
-  font-size: 0.8rem;
-  color: #22c55e;
-  font-weight: 600;
-  margin-left: 0.5rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.modo-toggle {
-  display: flex;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 0.75rem;
-  padding: 0.25rem;
-  margin-bottom: 1.5rem;
-  gap: 0.25rem;
-}
-
-.modo-btn {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: #71717a;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.modo-btn.active {
-  background: #22c55e;
-  color: #000;
-}
-
-.solo-puntuar-hint {
+/* ── Aviso modo solo puntuar ── */
+.aviso-solo-puntuacion {
   text-align: center;
   color: #71717a;
   font-size: 0.82rem;
@@ -310,34 +233,10 @@ textarea:focus {
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.edit-indicator {
-  color: #22c55e;
-  font-size: 0.78rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0;
-}
+/* ── Sección de fecha ── */
+.seccion-fecha { margin-bottom: 1.25rem; }
 
-.error-message-box {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
-  font-size: 0.82rem;
-  margin-bottom: 1rem;
-}
-
-.review-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.35rem;
-}
-
-.fecha-section {
-  margin-bottom: 1.25rem;
-}
-
-.fecha-section label {
+.seccion-fecha label {
   display: block;
   font-weight: 700;
   margin-bottom: 0.5rem;
@@ -347,41 +246,72 @@ textarea:focus {
   letter-spacing: 0.05em;
 }
 
-.fecha-input {
+.campo-fecha {
   width: 100%;
   padding: 0.75rem 0.875rem;
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1rem;
   font-size: 0.875rem;
-  color: #ffffff;
+  color: #fff;
   transition: all 0.3s ease;
   color-scheme: dark;
 }
-
-.fecha-input:focus {
+.campo-fecha:focus {
   outline: none;
   border-color: #22c55e;
   background: rgba(0, 0, 0, 0.5);
   box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
 }
 
-.insufficient { color: #ef4444; }
-.sufficient { color: #22c55e; }
+/* ── Caja de error ── */
+.caja-error {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.82rem;
+  margin-bottom: 1rem;
+}
+
+/* ── Botón de enviar ── */
+.btn-enviar {
+  width: 100%;
+  padding: 0.875rem;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #000;
+  border: none;
+  border-radius: 1rem;
+  cursor: pointer;
+  font-weight: 900;
+  font-size: 0.95rem;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.btn-enviar:hover:not(:disabled) {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 0 12px 30px rgba(34, 197, 94, 0.5);
+  transform: translateY(-3px);
+}
+.btn-enviar:active:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+}
+.btn-enviar:disabled {
+  background: #52525b;
+  cursor: not-allowed;
+  opacity: 0.5;
+  box-shadow: none;
+}
 
 @media (max-width: 640px) {
-  .modal-content {
-    padding: 1.25rem;
-    width: 95%;
-    max-width: 95vw;
-    border-radius: 1.25rem;
-  }
-  .modal-cover {
-    width: 90px;
-    height: 120px;
-  }
-  .modal-header h2 { font-size: 1.1rem; }
+  .contenido-modal { padding: 1.25rem; width: 95%; max-width: 95vw; border-radius: 1.25rem; }
+  .portada-modal { width: 90px; height: 120px; }
+  .cabecera-modal h2 { font-size: 1.1rem; }
   .estrella-interactiva { font-size: 2rem; }
   .estrellas-selector { gap: 0.4rem; }
-  .modal-header { margin-bottom: 1.25rem; }
+  .cabecera-modal { margin-bottom: 1.25rem; }
 }

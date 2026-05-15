@@ -121,13 +121,18 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
   };
 
   return (
-    <div className="social-overlay" onClick={onClose}>
-      <div className="social-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="fondo-social" onClick={onClose}>
+
+      {/* ── Panel modal; stopPropagation evita cerrar al clicar dentro ── */}
+      <div className="modal-social" onClick={(e) => e.stopPropagation()}>
+
+        {/* ── Cabecera con título y botón cerrar ── */}
         <div className="social-cabecera">
           <h2 className="social-titulo">Social</h2>
-          <button className="social-cerrar" onClick={onClose}>✕</button>
+          <button className="btn-cerrar-social" onClick={onClose}>✕</button>
         </div>
 
+        {/* ── Pestañas: Siguiendo / Seguidores / Notificaciones ── */}
         <div className="social-pestanas">
           <button
             className={`social-pestana ${pestana === "siguiendo" ? "activa" : ""}`}
@@ -141,6 +146,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
           >
             Seguidores <span className="social-conteo">{seguidores.length}</span>
           </button>
+          {/* Al abrir notificaciones se recargan y se marcan como leídas */}
           <button
             className={`social-pestana ${pestana === "notificaciones" ? "activa" : ""}`}
             onClick={() => {
@@ -149,25 +155,29 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
               if (noLeidas > 0) marcarLeidas();
             }}
           >
-            Notificaciones {noLeidas > 0 && <span className="social-badge">{noLeidas}</span>}
+            Notificaciones {noLeidas > 0 && <span className="insignia-social">{noLeidas}</span>}
           </button>
         </div>
 
+        {/* ── Cuerpo con scroll: contenido según pestaña activa ── */}
         <div className="social-cuerpo">
+
+          {/* ── Pestaña Siguiendo ── */}
           {pestana === "siguiendo" && (
             cargando ? <p className="social-vacio">Cargando...</p> :
             siguiendo.length === 0 ? <p className="social-vacio">No sigues a nadie todavía.</p> :
-            <div className="social-lista">
+            <div className="lista-social">
               {siguiendo.map((u) => (
-                <div key={u.id} className="social-usuario" onClick={() => irAPerfil(u.id)}>
+                <div key={u.id} className="fila-usuario-social" onClick={() => irAPerfil(u.id)}>
                   <div className="social-avatar">
                     {u.foto_perfil
                       ? <img src={u.foto_perfil} alt={u.username} />
                       : <span>{u.username[0]?.toUpperCase()}</span>}
                   </div>
                   <span className="social-nombre">@{u.username}</span>
+                  {/* stopPropagation para no navegar al perfil al pulsar el botón */}
                   <button
-                    className="social-accion social-accion--dejar"
+                    className="btn-accion-social btn-accion-social--dejar"
                     onClick={(e) => dejarDeSeguir(e, u.id)}
                   >
                     Dejar de seguir
@@ -177,12 +187,13 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             </div>
           )}
 
+          {/* ── Pestaña Seguidores ── */}
           {pestana === "seguidores" && (
             cargando ? <p className="social-vacio">Cargando...</p> :
             seguidores.length === 0 ? <p className="social-vacio">Nadie te sigue todavía.</p> :
-            <div className="social-lista">
+            <div className="lista-social">
               {seguidores.map((u) => (
-                <div key={u.id} className="social-usuario" onClick={() => irAPerfil(u.id)}>
+                <div key={u.id} className="fila-usuario-social" onClick={() => irAPerfil(u.id)}>
                   <div className="social-avatar">
                     {u.foto_perfil
                       ? <img src={u.foto_perfil} alt={u.username} />
@@ -194,6 +205,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
             </div>
           )}
 
+          {/* ── Pestaña Notificaciones ── */}
           {pestana === "notificaciones" && (
             cargando ? (
               <p className="social-vacio">Cargando...</p>
@@ -201,14 +213,16 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
               <p className="social-vacio">Sin notificaciones aún.</p>
             ) : (
               <>
-                <div className="notif-barra">
-                  <button className="notif-borrar-todo" onClick={borrarTodas}>Borrar todas</button>
+                {/* Barra con botón de borrar todas */}
+                <div className="barra-notificaciones">
+                  <button className="btn-borrar-todo" onClick={borrarTodas}>Borrar todas</button>
                 </div>
-                <div className="social-lista">
+                <div className="lista-social">
                   {notificaciones.map((n) => (
+                    /* Fila clicable solo en notificaciones de nueva_resena con igdb_id */
                     <div
                       key={n.id}
-                      className={`notif-fila ${!n.leida ? "no-leida" : ""}`}
+                      className={`fila-notificacion ${!n.leida ? "no-leida" : ""}`}
                       style={n.tipo === "nueva_resena" && n.datos.igdb_id ? { cursor: "pointer" } : undefined}
                       onClick={() => {
                         if (n.tipo === "nueva_resena" && n.datos.igdb_id) {
@@ -217,6 +231,7 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                         }
                       }}
                     >
+                      {/* Avatar del usuario que generó la notificación */}
                       <div className="social-avatar">
                         {(n.tipo === "nuevo_seguidor" ? n.datos.seguidor_avatar : n.datos.autor_avatar) ? (
                           <img
@@ -232,7 +247,9 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                           </span>
                         )}
                       </div>
-                      <div className="notif-texto">
+
+                      {/* Texto descriptivo y fecha */}
+                      <div className="texto-notificacion">
                         {n.tipo === "nuevo_seguidor" ? (
                           <p><strong>@{n.datos.seguidor_username}</strong> ha empezado a seguirte</p>
                         ) : (
@@ -241,16 +258,21 @@ export default function AmigosModal({ userId, onClose }: { userId: number; onClo
                             <strong>{n.datos.juego_titulo}</strong>
                           </p>
                         )}
-                        <span className="notif-fecha">{formatearFecha(n.fecha)}</span>
+                        <span className="fecha-notificacion">{formatearFecha(n.fecha)}</span>
                       </div>
-                      {!n.leida && <span className="notif-punto" />}
-                      <button className="notif-borrar" onClick={(e) => borrarNotificacion(e, n.id)}>✕</button>
+
+                      {/* Punto verde indicador de no leída */}
+                      {!n.leida && <span className="punto-no-leida" />}
+
+                      {/* Botón borrar individual; stopPropagation para no navegar al juego */}
+                      <button className="btn-borrar-notificacion" onClick={(e) => borrarNotificacion(e, n.id)}>✕</button>
                     </div>
                   ))}
                 </div>
               </>
             )
           )}
+
         </div>
       </div>
     </div>

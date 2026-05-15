@@ -49,7 +49,22 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.pendiente-card:hover .pendiente-hint { opacity: 1; }
+.tarjeta-pendiente:hover .pendiente-hint { opacity: 1; }
+
+.titulo-pendiente {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0.35rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #e4e4e7;
+  background: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* ── Selector de estrellas en PendienteCard ── */
 .estrellas-selector {
@@ -91,7 +106,5 @@
 }
 
 @media (max-width: 640px) {
-  .pc-star-wrap {
-    font-size: 1.4rem;
-  }
+  .estrella-wrap { font-size: 1.4rem; }
 }

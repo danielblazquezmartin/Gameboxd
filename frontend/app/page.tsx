@@ -22,35 +22,35 @@ export default function PaginaPrincipal() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-black text-white px-3 py-2 md:p-10 selection:bg-green-500/30">
+    <div className="pagina-principal">
       <Navbar />
 
-      <main className="flex flex-col items-center justify-center mt-4 md:mt-10">
-        <div className="w-full max-w-6xl">
+      <main className="contenido-principal">
+        <div className="contenedor-interno">
 
           {/* Cabecera de bienvenida: solo visible si hay sesión */}
           {usuario && (
-            <header className="mb-6 md:mb-12 text-center flex flex-col items-center gap-2 md:gap-4">
-              <div className="w-16 h-16 md:w-24 md:h-24 rounded-full overflow-hidden border-2 border-green-500/40 bg-zinc-900 flex items-center justify-center">
+            <header className="cabecera-bienvenida">
+              <div className="avatar-bienvenida">
                 {usuario.foto_perfil ? (
-                  <img src={usuario.foto_perfil} alt={usuario.username} className="w-full h-full object-cover" />
+                  <img src={usuario.foto_perfil} alt={usuario.username} />
                 ) : (
-                  <span className="text-2xl md:text-3xl font-black text-green-500">
+                  <span className="inicial-avatar">
                     {usuario.username?.[0]?.toUpperCase()}
                   </span>
                 )}
               </div>
-              <h2 className="text-2xl md:text-4xl font-black">
-                Hola, <span className="text-green-500">{usuario.username}</span>
+              <h2 className="saludo">
+                Hola, <span className="saludo-nombre">{usuario.username}</span>
               </h2>
-              <p className="text-zinc-500 text-sm">Gestiona tu biblioteca personal</p>
+              <p className="subtitulo-bienvenida">Gestiona tu biblioteca personal</p>
             </header>
           )}
 
           {/* Buscador de juegos y usuarios */}
           <Buscador user={usuario} />
 
-          <hr className="border-white/5 mb-6 md:mb-12" />
+          <hr className="separador" />
 
           {/* Feed de reseñas recientes de los usuarios seguidos (solo con sesión) */}
           {usuario && <SiguiendoFeed userId={usuario.id} />}

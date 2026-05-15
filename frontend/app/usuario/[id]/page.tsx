@@ -143,6 +143,8 @@ export default function PaginaUsuario() {
     <div className="pagina-usuario">
       <Navbar />
       <div className="contenido">
+
+        {/* Cabecera: avatar, nombre, estadísticas y botón de seguir */}
         <div className="cabecera-perfil">
           <div className="avatar" style={{ backgroundColor: perfil.foto_perfil ? "transparent" : colorAvatar(perfil.username) }}>
             {perfil.foto_perfil
@@ -157,6 +159,7 @@ export default function PaginaUsuario() {
                 <span className="estadistica-label">Seguidores</span>
               </div>
               <div className="estadistica">
+                {/* Oculta las estadísticas si el usuario no sigue al perfil (privacidad) */}
                 <span className="estadistica-num">{puedeVerContenido ? (perfil.totalResenas ?? 0) : "—"}</span>
                 <span className="estadistica-label">Reseñas</span>
               </div>
@@ -173,6 +176,7 @@ export default function PaginaUsuario() {
           </div>
         </div>
 
+        {/* Perfil privado: se muestra si no se sigue al usuario y no es el propio perfil */}
         {!puedeVerContenido ? (
           <div className="perfil-privado">
             <p className="perfil-privado-icono">🔒</p>
@@ -181,11 +185,12 @@ export default function PaginaUsuario() {
           </div>
         ) : (
           <>
+            {/* Barra de pestañas de navegación */}
             <div className="pestanas-nav">
               {(Object.keys(ETIQUETAS_PESTANA) as Pestana[]).map((tab) => (
                 <button
                   key={tab}
-                  className={`pestana-btn ${pestanaActiva === tab ? "active" : ""}`}
+                  className={`pestana-btn ${pestanaActiva === tab ? "activa" : ""}`}
                   onClick={() => setPestanaActiva(tab)}
                 >
                   {ETIQUETAS_PESTANA[tab]}
@@ -195,8 +200,10 @@ export default function PaginaUsuario() {
               ))}
             </div>
 
+            {/* Pestaña PERFIL: favoritos, actividad reciente e histograma */}
             {pestanaActiva === "perfil" && (
               <>
+                {/* Favoritos destacados del usuario */}
                 {favoritos.length > 0 && (
                   <section className="seccion">
                     <h2 className="seccion-titulo">Favoritos</h2>
@@ -209,6 +216,7 @@ export default function PaginaUsuario() {
                     </div>
                   </section>
                 )}
+                {/* Últimas 4 valoraciones */}
                 {resenas.length > 0 && (
                   <section className="seccion">
                     <h2 className="seccion-titulo">Actividad Reciente</h2>
@@ -228,6 +236,7 @@ export default function PaginaUsuario() {
                     )}
                   </section>
                 )}
+                {/* Histograma de distribución de puntuaciones: clicable para filtrar */}
                 {resenas.length > 0 && (
                   <section className="seccion seccion-histograma">
                     <div className="histograma">
@@ -262,6 +271,7 @@ export default function PaginaUsuario() {
               </>
             )}
 
+            {/* Pestaña RESEÑAS: lista de reseñas escritas, filtrable por puntuación */}
             {pestanaActiva === "resenas" && (
               <section className="seccion">
                 <div className="resenas-cabecera">
@@ -277,6 +287,7 @@ export default function PaginaUsuario() {
                   <p className="seccion-vacia">{resenasConTexto.length === 0 ? "Este usuario no ha escrito reseñas todavía." : "No hay reseñas con esa puntuación."}</p>
                 ) : (
                   <div className="resenas-pu">
+                    {/* Cada reseña navega al detalle del juego al hacer click */}
                     {resenasFiltradas.map((r) => (
                       <div key={r.id} className="resena-pu" onClick={() => router.push(`/juego/${r.igdb_id}`)}>
                         <img src={normalizarPortada(r.cover_url) || "https://via.placeholder.com/100x150"} alt={r.titulo} className="resena-pu-portada" />
@@ -295,6 +306,7 @@ export default function PaginaUsuario() {
               </section>
             )}
 
+            {/* Pestaña LISTAS: acordeón de listas con miniaturas de portadas */}
             {pestanaActiva === "listas" && (
               <section className="seccion">
                 <h2 className="seccion-titulo">Listas ({listas.length})</h2>
@@ -307,6 +319,7 @@ export default function PaginaUsuario() {
                       const abierta = listaExpandida === l.id;
                       return (
                         <div key={l.id} className={`lista-card ${abierta ? "lista-card--abierta" : ""}`}>
+                          {/* Cabecera de la lista: click para expandir/colapsar */}
                           <div className="lista-cabecera" onClick={() => setListaExpandida(abierta ? null : l.id)}>
                             <div className="lista-info">
                               <p className="lista-nombre">{l.nombre}</p>
@@ -314,6 +327,7 @@ export default function PaginaUsuario() {
                               <span className="lista-conteo">{juegos.length} juego{juegos.length !== 1 ? "s" : ""}</span>
                             </div>
                             <div className="lista-derecha">
+                              {/* Miniaturas de las primeras 4 portadas cuando la lista está cerrada */}
                               {!abierta && juegos.length > 0 && (
                                 <div className="lista-portadas-mini">
                                   {juegos.slice(0, 4).map((j) => {
@@ -329,6 +343,7 @@ export default function PaginaUsuario() {
                               <span className="lista-flecha">{abierta ? "▲" : "▼"}</span>
                             </div>
                           </div>
+                          {/* Cuadrícula expandida con todos los juegos de la lista */}
                           {abierta && (
                             <div className="lista-expandida">
                               {juegos.map((j) => {
@@ -350,6 +365,7 @@ export default function PaginaUsuario() {
               </section>
             )}
 
+            {/* Pestaña PENDIENTES: watchlist pública del usuario */}
             {pestanaActiva === "pendientes" && (
               <section className="seccion">
                 <h2 className="seccion-titulo">Pendientes ({pendientes.length})</h2>

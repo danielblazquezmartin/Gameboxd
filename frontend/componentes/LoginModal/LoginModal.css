@@ -1,0 +1,95 @@
+/* ── Fondo oscuro del modal de login/registro ── */
+.fondo-login {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Tarjeta central ── */
+.tarjeta-login {
+  width: 100%;
+  max-width: 400px;
+  background: #18181b;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 2rem;
+  border-radius: 2.5rem;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+  margin: 0 1rem;
+}
+
+/* ── Cabecera: título centrado ── */
+.cabecera-login {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.titulo-login {
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+/* ── Grupo de campos del formulario ── */
+.campos-login {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* ── Input de texto (email, contraseña, alias) ── */
+.campo-login {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 1rem;
+  border-radius: 1rem;
+  outline: none;
+  color: #fff;
+  font-size: 0.95rem;
+  transition: box-shadow 0.2s;
+}
+.campo-login::placeholder { color: #71717a; }
+.campo-login:focus {
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.4);
+}
+
+/* ── Mensaje de error de autenticación ── */
+.error-login {
+  color: #f87171;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ── Botón principal de acción (Entrar / Registrar) ── */
+.btn-login {
+  width: 100%;
+  background: #22c55e;
+  color: #000;
+  font-weight: 700;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+.btn-login:hover { background: #4ade80; }
+.btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Botón secundario para cambiar entre login y registro ── */
+.btn-cambiar-modo {
+  width: 100%;
+  background: none;
+  border: none;
+  color: #71717a;
+  font-size: 0.875rem;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  transition: color 0.2s;
+}
+.btn-cambiar-modo:hover { color: #a1a1aa; }

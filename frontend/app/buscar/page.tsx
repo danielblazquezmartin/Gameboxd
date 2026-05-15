@@ -1,7 +1,7 @@
-"use client";
 // Página de búsqueda dedicada (ruta /buscar).
-// Permite buscar juegos vía IGDB o usuarios por nombre.
+// Permite buscar juegos vía IGDB o usuarios por nombre de usuario.
 // Desde los resultados de usuarios se puede seguir/dejar de seguir directamente.
+"use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/componentes/BarNav/BarNav";
@@ -104,6 +104,7 @@ export default function PaginaBuscar() {
       <main className="max-w-4xl mx-auto mt-10">
         <h1 className="text-3xl font-black mb-8">Buscar</h1>
 
+        {/* Selector de pestaña: Juegos / Usuarios */}
         <div className="flex gap-2 mb-6 bg-zinc-900 p-1 rounded-2xl w-fit border border-white/5">
           {(["juegos", "usuarios"] as Tab[]).map((t) => (
             <button
@@ -118,6 +119,7 @@ export default function PaginaBuscar() {
           ))}
         </div>
 
+        {/* Barra de búsqueda: Enter o botón lanza la búsqueda */}
         <div className="flex gap-3 mb-10">
           <input
             type="text"
@@ -136,6 +138,7 @@ export default function PaginaBuscar() {
           </button>
         </div>
 
+        {/* Resultados de juegos: cuadrícula de portadas clicables */}
         {tab === "juegos" && juegos.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
             {juegos.map((j) => (
@@ -157,6 +160,7 @@ export default function PaginaBuscar() {
           </div>
         )}
 
+        {/* Resultados de usuarios: lista con avatar, nombre y botón de seguir */}
         {tab === "usuarios" && usuarios.length > 0 && (
           <div className="flex flex-col gap-3">
             {usuarios.map((u) => (
@@ -164,6 +168,7 @@ export default function PaginaBuscar() {
                 key={u.id}
                 className="flex items-center gap-4 bg-zinc-900 border border-white/5 rounded-2xl px-5 py-4"
               >
+                {/* Avatar: foto de perfil o inicial del nombre */}
                 <div className="w-12 h-12 rounded-full bg-zinc-800 border border-white/10 overflow-hidden flex items-center justify-center flex-shrink-0">
                   {u.foto_perfil ? (
                     <img src={u.foto_perfil} alt={u.username} className="w-full h-full object-cover" />
@@ -176,6 +181,7 @@ export default function PaginaBuscar() {
                 <div className="flex-1 min-w-0">
                   <p className="font-bold truncate">@{u.username}</p>
                 </div>
+                {/* Botón de seguir: solo visible si hay sesión y no es el propio usuario */}
                 {usuario && usuario.id !== u.id && (
                   <button
                     onClick={() => alternarSeguir(u.id)}
@@ -193,6 +199,7 @@ export default function PaginaBuscar() {
           </div>
         )}
 
+        {/* Mensajes de estado: sin resultados o instrucciones iniciales */}
         {!cargando && busqueda && juegos.length === 0 && usuarios.length === 0 && (
           <p className="text-zinc-500 text-center mt-10">No se encontraron resultados.</p>
         )}
@@ -202,6 +209,7 @@ export default function PaginaBuscar() {
           </p>
         )}
       </main>
+      {/* LoginModal escucha el evento global de login para actualizar el estado del usuario */}
       <LoginModal onLogin={(u) => setUsuario(u)} />
     </div>
   );

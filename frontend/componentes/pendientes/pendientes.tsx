@@ -68,7 +68,10 @@ export default function PendienteBtn({
 
   return (
     <>
+      {/* Toast de error temporal (desaparece a los 3 s) */}
       {error && <div className="pendiente-toast">{error}</div>}
+
+      {/* Botón de toggle: verde con ✓ si ya está en pendientes, gris con + si no */}
       <button
         onClick={alternar}
         disabled={alternando}

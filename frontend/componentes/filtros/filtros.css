@@ -9,26 +9,18 @@
   top: 5rem;
 }
 
-.filtros-title {
-  font-size: 0.7rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #52525b;
-  margin-bottom: 0.875rem;
-}
-
-.filtros-toggle {
+/* En escritorio el desplegable está oculto; la lista siempre visible */
+.btn-desplegar-filtros {
   display: none;
 }
 
-.filtros-list {
+.lista-filtros {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
-.filtro-btn {
+.btn-genero {
   width: 100%;
   text-align: left;
   background: transparent;
@@ -41,20 +33,20 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.filtro-btn:hover {
+.btn-genero:hover {
   background: rgba(255, 255, 255, 0.05);
   color: #e4e4e7;
 }
-.filtro-btn.active {
+.btn-genero.activo {
   background: rgba(168, 85, 247, 0.15);
   color: #c084fc;
 }
-.filtro-btn:disabled {
+.btn-genero:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.filtro-clear {
+.btn-quitar-filtro {
   margin-top: 0.75rem;
   width: 100%;
   background: none;
@@ -67,10 +59,11 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.filtro-clear:hover {
+.btn-quitar-filtro:hover {
   background: rgba(168, 85, 247, 0.1);
 }
 
+/* ── Responsive: panel colapsable en móvil/tablet ── */
 @media (max-width: 900px) {
   .filtros-panel {
     width: 100%;
@@ -80,7 +73,8 @@
     border: none;
   }
 
-  .filtros-toggle {
+  /* Botón desplegable visible solo en pantallas pequeñas */
+  .btn-desplegar-filtros {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -96,28 +90,29 @@
     touch-action: manipulation;
   }
 
-  .filtros-arrow {
+  .flecha-filtros {
     display: inline-block;
     transition: transform 0.2s;
     font-size: 1rem;
     color: #a1a1aa;
   }
-  .filtros-arrow--open {
+  .flecha-filtros--abierta {
     transform: rotate(180deg);
   }
 
-  .filtros-list {
+  /* Lista oculta por defecto; se muestra como píldoras al abrir */
+  .lista-filtros {
     display: none;
     flex-direction: row;
     flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.75rem 0.25rem 0.25rem;
   }
-  .filtros-list--open {
+  .lista-filtros--abierta {
     display: flex;
   }
 
-  .filtro-btn {
+  .btn-genero {
     width: auto;
     font-size: 0.78rem;
     padding: 0.4rem 0.75rem;
@@ -126,7 +121,7 @@
     background: #18181b;
   }
 
-  .filtro-clear {
+  .btn-quitar-filtro {
     width: auto;
   }
 }

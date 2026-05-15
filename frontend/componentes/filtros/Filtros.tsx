@@ -51,15 +51,20 @@ export default function Filtros({ filtroActivo, onFiltrar, onLimpiar }: FiltrosP
 
   return (
     <div className="filtros-panel">
-      <button className="filtros-toggle" onClick={() => setAbierto((v) => !v)}>
+
+      {/* Botón desplegable visible solo en móvil/tablet; en escritorio está oculto via CSS */}
+      <button className="btn-desplegar-filtros" onClick={() => setAbierto((v) => !v)}>
         <span>Filtros{filtroActivo ? `: ${filtroActivo}` : ""}</span>
-        <span className={`filtros-arrow ${abierto ? "filtros-arrow--open" : ""}`}>▾</span>
+        <span className={`flecha-filtros ${abierto ? "flecha-filtros--abierta" : ""}`}>▾</span>
       </button>
-      <div className={`filtros-list ${abierto ? "filtros-list--open" : ""}`}>
+
+      {/* Lista de géneros; en móvil se oculta hasta abrir el desplegable */}
+      <div className={`lista-filtros ${abierto ? "lista-filtros--abierta" : ""}`}>
         {GENEROS.map((g) => (
+          /* Botón de género: púrpura si es el filtro activo; pulsar el mismo filtro lo limpia */
           <button
             key={g.id}
-            className={`filtro-btn ${filtroActivo === g.nombre ? "active" : ""}`}
+            className={`btn-genero ${filtroActivo === g.nombre ? "activo" : ""}`}
             onClick={() => filtrar(g.id, g.nombre, g.tipo)}
             disabled={cargando !== null}
           >
@@ -67,11 +72,14 @@ export default function Filtros({ filtroActivo, onFiltrar, onLimpiar }: FiltrosP
           </button>
         ))}
       </div>
+
+      {/* Botón de limpiar filtro; solo visible cuando hay un filtro activo */}
       {filtroActivo && (
-        <button className="filtro-clear" onClick={onLimpiar}>
+        <button className="btn-quitar-filtro" onClick={onLimpiar}>
           × Quitar filtro
         </button>
       )}
+
     </div>
   );
 }

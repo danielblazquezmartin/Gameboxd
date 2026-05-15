@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { normalizarPortada } from "@/lib/api";
 import { aviso } from "@/lib/aviso";
+import "./Buscador.css";
 
 type TipoBusqueda = "videojuegos" | "usuarios";
 
@@ -106,39 +107,34 @@ export default function Buscador({ user }: Props) {
   };
 
   return (
-    <section className="mb-6 md:mb-12">
-      <div className="flex gap-2 max-w-2xl mx-auto bg-zinc-900 p-2 rounded-2xl border border-white/5">
+    <section className="seccion-buscador">
+
+      {/* ── Barra de búsqueda: input de texto + botón buscar ── */}
+      <div className="barra-busqueda">
         <input
           type="text"
           placeholder="Busca un juego o usuario..."
-          className="flex-1 bg-transparent px-3 outline-none text-white text-sm md:text-base min-w-0"
+          className="campo-busqueda"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && buscarTodo()}
         />
-        <button
-          onClick={buscarTodo}
-          disabled={buscando}
-          className="bg-green-500 text-black px-4 md:px-8 py-2 md:py-3 rounded-xl font-bold text-sm hover:bg-green-400 disabled:opacity-60 flex-shrink-0"
-        >
+        <button onClick={buscarTodo} disabled={buscando} className="btn-buscar">
           {buscando ? "..." : "Buscar"}
         </button>
       </div>
 
+      {/* ── Pestañas de tipo de resultado (aparecen tras buscar) ── */}
       {hasBuscado && (
-        <div className="flex gap-2 mt-6 max-w-2xl mx-auto">
+        <div className="pestanas-busqueda">
           {(["videojuegos", "usuarios"] as TipoBusqueda[]).map((t) => (
             <button
               key={t}
               onClick={() => setPestana(t)}
-              className={`px-5 py-2 rounded-xl font-bold text-sm transition-all capitalize ${
-                pestana === t
-                  ? "bg-green-500 text-black"
-                  : "bg-zinc-900 text-zinc-400 border border-white/5 hover:text-white"
-              }`}
+              className={`pestana-busqueda ${pestana === t ? "pestana-busqueda--activa" : ""}`}
             >
               {t === "videojuegos" ? "Videojuegos" : "Usuarios"}
-              <span className="ml-2 text-xs opacity-70">
+              <span className="contador-pestana">
                 {t === "videojuegos" ? resultadosJuegos.length : resultadosUsuarios.length}
               </span>
             </button>
@@ -146,25 +142,22 @@ export default function Buscador({ user }: Props) {
         </div>
       )}
 
+      {/* ── Cuadrícula de resultados de videojuegos ── */}
       {hasBuscado && pestana === "videojuegos" && (
-        <div className="mt-8">
+        <div className="contenedor-resultados">
           {resultadosJuegos.length === 0 && !buscando ? (
-            <p className="text-zinc-500 text-center">No se encontraron videojuegos.</p>
+            <p className="texto-vacio">No se encontraron videojuegos.</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="cuadricula-resultados">
               {resultadosJuegos.map((juego: any) => (
-                <div
-                  key={juego.id}
-                  className="group bg-zinc-900 rounded-2xl overflow-hidden border border-white/5 hover:border-green-500/50 transition-all cursor-pointer"
-                  onClick={() => abrirDetalle(juego)}
-                >
+                <div key={juego.id} className="tarjeta-resultado" onClick={() => abrirDetalle(juego)}>
                   <img
                     src={normalizarPortada(juego.cover?.url) || "https://via.placeholder.com/300x400"}
                     alt={juego.name}
-                    className="w-full h-52 object-cover group-hover:opacity-90 transition-opacity"
+                    className="portada-resultado"
                   />
-                  <div className="p-2">
-                    <p className="text-xs font-bold truncate">{juego.name}</p>
+                  <div className="pie-resultado">
+                    <p className="nombre-resultado">{juego.name}</p>
                   </div>
                 </div>
               ))}
@@ -173,54 +166,51 @@ export default function Buscador({ user }: Props) {
         </div>
       )}
 
+      {/* ── Lista de resultados de usuarios ── */}
       {hasBuscado && pestana === "usuarios" && (
-        <div className="mt-8 flex flex-col gap-3 max-w-2xl mx-auto">
+        <div className="lista-usuarios-resultado">
           {resultadosUsuarios.length === 0 && !buscando ? (
-            <p className="text-zinc-500 text-center">No se encontraron usuarios.</p>
+            <p className="texto-vacio">No se encontraron usuarios.</p>
           ) : (
             resultadosUsuarios.map((u: any) => (
-              <div
-                key={u.id}
-                className="flex items-center gap-4 bg-zinc-900 border border-white/5 rounded-2xl px-5 py-4"
-              >
-                <div className="w-11 h-11 rounded-full bg-zinc-800 border border-white/10 overflow-hidden flex items-center justify-center flex-shrink-0">
+              <div key={u.id} className="tarjeta-usuario-resultado">
+
+                {/* Avatar: foto de perfil o inicial del alias */}
+                <div className="avatar-usuario-resultado">
                   {u.foto_perfil ? (
-                    <img src={u.foto_perfil} alt={u.username} className="w-full h-full object-cover" />
+                    <img src={u.foto_perfil} alt={u.username} />
                   ) : (
-                    <span className="text-base font-black text-green-500">
-                      {u.username?.[0]?.toUpperCase()}
-                    </span>
+                    <span className="inicial-usuario-resultado">{u.username?.[0]?.toUpperCase()}</span>
                   )}
                 </div>
-                <p
-                  className="flex-1 font-bold text-sm truncate cursor-pointer hover:text-green-400"
-                  onClick={() => router.push(`/usuario/${u.id}`)}
-                >
+
+                {/* Nombre de usuario; clic navega al perfil */}
+                <p className="nombre-usuario-resultado" onClick={() => router.push(`/usuario/${u.id}`)}>
                   @{u.username}
                 </p>
+
+                {/* Botón seguir/dejar de seguir; oculto si es el propio usuario o no hay sesión */}
                 {user && user.id !== u.id && (
                   <button
                     onClick={() => alternarSeguir(u.id)}
-                    className={`px-5 py-2 rounded-xl font-bold text-sm transition-all ${
-                      siguiendoBusqueda.has(u.id)
-                        ? "bg-zinc-700 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
-                        : "bg-green-500 text-black hover:bg-green-400"
-                    }`}
+                    className={`btn-seguir ${siguiendoBusqueda.has(u.id) ? "btn-seguir--activo" : "btn-seguir--inactivo"}`}
                   >
                     {siguiendoBusqueda.has(u.id) ? "Siguiendo" : "Seguir"}
                   </button>
                 )}
+
               </div>
             ))
           )}
         </div>
       )}
 
+      {/* ── Botón para limpiar los resultados y volver al estado inicial ── */}
       {hasBuscado && (
-        <div className="mt-8 flex justify-center">
+        <div className="zona-aceptar">
           <button
             onClick={() => { setHasBuscado(false); setBusqueda(""); setResultadosJuegos([]); setResultadosUsuarios([]); }}
-            className="px-8 py-3 rounded-2xl font-bold bg-zinc-800 text-zinc-300 border border-white/10 hover:bg-zinc-700 transition-all"
+            className="btn-limpiar-busqueda"
           >
             Aceptar
           </button>

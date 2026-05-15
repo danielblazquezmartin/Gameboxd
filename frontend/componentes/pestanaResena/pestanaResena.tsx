@@ -134,38 +134,47 @@ export default function PestanaResena({
   if (!abierto) return null;
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
-        <button className="close-btn" onClick={onClose}>&times;</button>
-        <div className="modal-header">
-          {portadaJuego && <img src={portadaJuego} alt={tituloJuego} className="modal-cover" />}
+    <div className="fondo-modal">
+      {/* ── Tarjeta central del modal ── */}
+      <div className="contenido-modal">
+
+        {/* ── Botón de cierre (×) ── */}
+        <button className="btn-cerrar" onClick={onClose}>&times;</button>
+
+        {/* ── Cabecera: portada del juego + título + indicador de edición ── */}
+        <div className="cabecera-modal">
+          {portadaJuego && <img src={portadaJuego} alt={tituloJuego} className="portada-modal" />}
           <h2>{tituloJuego}</h2>
-          {resenaExistente && <p className="edit-indicator">✏️ Editando valoración guardada</p>}
+          {resenaExistente && <p className="indicador-edicion">✏️ Editando valoración guardada</p>}
         </div>
 
-        <div className="modo-toggle">
-          <button className={`modo-btn ${modoResena ? 'active' : ''}`} onClick={() => setModoResena(true)}>Con reseña</button>
-          <button className={`modo-btn ${!modoResena ? 'active' : ''}`} onClick={() => setModoResena(false)}>Solo puntuar</button>
+        {/* ── Selector de modo: con texto de reseña o solo puntuación ── */}
+        <div className="selector-modo">
+          <button className={`btn-modo ${modoResena ? 'activo' : ''}`} onClick={() => setModoResena(true)}>Con reseña</button>
+          <button className={`btn-modo ${!modoResena ? 'activo' : ''}`} onClick={() => setModoResena(false)}>Solo puntuar</button>
         </div>
 
-        <div className="rating-section">
-          <label>Puntuación {puntuacion > 0 && <span className="rating-value">{puntuacion} ★</span>}</label>
+        {/* ── Sección de puntuación con medias estrellas ── */}
+        <div className="seccion-puntuacion">
+          <label>Puntuación {puntuacion > 0 && <span className="valor-puntuacion">{puntuacion} ★</span>}</label>
           <CalificadorEstrellas value={puntuacion} onChange={setPuntuacion} />
         </div>
 
+        {/* ── Texto de reseña (visible solo en modo con reseña) o aviso de solo puntuación ── */}
         {modoResena ? (
-          <div className="review-section">
+          <div className="seccion-resena">
             <label htmlFor="resena">Tu opinión</label>
             <textarea id="resena" value={resena} onChange={(e) => setResena(e.target.value)} placeholder="Mínimo 30 caracteres..." />
-            <div className="review-footer">
-              <span className={`char-count ${resena.length < 30 ? 'insufficient' : 'sufficient'}`}>{resena.length}/30 caracteres</span>
+            <div className="pie-resena">
+              <span className={`contador-caracteres ${resena.length < 30 ? 'insuficiente' : 'suficiente'}`}>{resena.length}/30 caracteres</span>
             </div>
           </div>
         ) : (
-          <p className="solo-puntuar-hint">Solo se guardará la puntuación. No aparecerá en el diario.</p>
+          <p className="aviso-solo-puntuacion">Solo se guardará la puntuación. No aparecerá en el diario.</p>
         )}
 
-        <div className="fecha-section">
+        {/* ── Selector de fecha en que se jugó ── */}
+        <div className="seccion-fecha">
           <label htmlFor="fecha">Fecha</label>
           <input
             id="fecha"
@@ -173,19 +182,22 @@ export default function PestanaResena({
             value={fecha}
             max={new Date().toISOString().split('T')[0]}
             onChange={(e) => setFecha(e.target.value)}
-            className="fecha-input"
+            className="campo-fecha"
           />
         </div>
 
-        {errorForm && <div className="error-message-box">{errorForm}</div>}
+        {/* ── Mensaje de error de validación o de servidor ── */}
+        {errorForm && <div className="caja-error">{errorForm}</div>}
 
+        {/* ── Botón de envío; desactivado mientras carga o la validación falla ── */}
         <button
-          className="submit-btn"
+          className="btn-enviar"
           onClick={enviar}
           disabled={cargando || puntuacion === 0 || (modoResena && resena.length < 30)}
         >
           {cargando ? 'Guardando...' : resenaExistente ? 'Actualizar' : modoResena ? 'Publicar reseña' : 'Guardar puntuación'}
         </button>
+
       </div>
     </div>
   );

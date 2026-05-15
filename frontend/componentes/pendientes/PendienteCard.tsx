@@ -103,9 +103,11 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
 
   return (
     <>
+      {/* ── Tarjeta de la watchlist: portada + botón quitar + título + hint de valoración ── */}
       <div className="juego-selector tarjeta-pendiente" title={pendiente.titulo} onClick={abrirModal} style={{ cursor: "pointer" }}>
         <img src={normalizarPortada(pendiente.cover_url) || "https://via.placeholder.com/200x300"} alt={pendiente.titulo} />
-        {/* e.stopPropagation() evita que el click en X abra el modal de valoración */}
+
+        {/* stopPropagation evita que el clic en ✕ abra el modal de valoración */}
         <button
           className="btn-quitar-ranura"
           onClick={async (e) => {
@@ -116,21 +118,33 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
         >
           ✕
         </button>
-        <div className="pendiente-title">{pendiente.titulo}</div>
+
+        {/* Nombre del juego visible siempre en la parte inferior */}
+        <div className="titulo-pendiente">{pendiente.titulo}</div>
+
+        {/* Texto "Valorar" que aparece al pasar el ratón (animado vía CSS en :hover) */}
         <div className="pendiente-hint">+ Valorar</div>
       </div>
 
+      {/* ── Modal de valoración rápida; se abre al pulsar la tarjeta ── */}
       {modalAbierto && (
         <div className="fondo-modal" onClick={() => setModalAbierto(false)}>
           <div className="modal-edicion" onClick={(e) => e.stopPropagation()}>
+
+            {/* ── Cabecera del modal ── */}
             <button className="btn-cerrar" onClick={() => setModalAbierto(false)}>✕</button>
             <h2>Añadir Valoración</h2>
             <p className="titulo-juego-edicion">{pendiente.titulo}</p>
+
             <div className="formulario-edicion">
+
+              {/* Selector de puntuación con medias estrellas */}
               <div className="grupo-campo">
                 <label>Puntuación {puntuacion > 0 && <span className="valor-puntuacion">{puntuacion}★</span>}</label>
                 <EstrellasInteractivas value={puntuacion} onChange={setPuntuacion} />
               </div>
+
+              {/* Texto de reseña opcional; si se escribe algo exige mínimo 30 caracteres */}
               <div className="grupo-campo">
                 <label>Reseña <span className="opcional">(opcional — mín. 30 caracteres si escribes)</span></label>
                 <textarea
@@ -144,6 +158,8 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
                   <p className="aviso-campo">Mínimo 30 caracteres o deja vacío</p>
                 )}
               </div>
+
+              {/* Botón desactivado hasta que haya puntuación válida y texto correcto */}
               <button
                 className="btn-guardar"
                 onClick={guardar}
@@ -151,6 +167,7 @@ export default function PendienteCard({ pendiente, userId, onEliminar, onReviewG
               >
                 {guardando ? "Guardando..." : "Guardar y marcar como jugado"}
               </button>
+
             </div>
           </div>
         </div>

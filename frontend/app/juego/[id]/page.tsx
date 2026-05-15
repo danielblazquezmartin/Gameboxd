@@ -179,6 +179,7 @@ export default function PaginaDetalle() {
     <div className="pagina-juego">
       <Navbar />
 
+      {/* Fondo difuminado con la primera captura de pantalla o la portada del juego */}
       {urlFondo && (
         <div className="fondo">
           <img src={urlFondo} alt="" className="fondo-img" />
@@ -187,8 +188,10 @@ export default function PaginaDetalle() {
       )}
 
       <div className="contenido">
+        {/* Sección principal: portada + información + acciones del usuario */}
         <div className="principal">
 
+          {/* Portada del juego */}
           <div className="portada-wrap">
             {coverUrl ? (
               <img src={coverUrl} alt={juego.name} className="portada" />
@@ -197,6 +200,7 @@ export default function PaginaDetalle() {
             )}
           </div>
 
+          {/* Metadatos: título, año, desarrollador, géneros, resumen y plataformas */}
           <div className="info">
             <div className="titulo-fila">
               <h1 className="titulo">{juego.name}</h1>
@@ -214,10 +218,11 @@ export default function PaginaDetalle() {
                 ))}
               </div>
             )}
+            {/* El resumen se muestra traducido al español si ya está disponible, o en inglés mientras llega */}
             {juego.summary && <p className="resumen">{resumenEs || juego.summary}</p>}
             {juego.platforms?.length > 0 && (
               <div className="plataformas">
-                <span className="plataformas-label">Plataformas</span>
+                <span className="plataformas-etiqueta">Plataformas</span>
                 <div className="etiquetas">
                   {juego.platforms.map((p: any) => (
                     <span key={p.name} className="etiqueta">{p.name}</span>
@@ -227,30 +232,33 @@ export default function PaginaDetalle() {
             )}
           </div>
 
+          {/* Acciones del usuario: indicadores de estado, botón de reseña y pendiente */}
           <div className="acciones">
             {usuario ? (
               <>
+                {/* Indicadores visuales: en lista, pendiente, reseñado */}
                 <div className="acciones-fila">
                   <button
-                    className="accion accion--btn"
+                    className="accion accion--boton"
                     onClick={() => setListasAbiertas(true)}
                   >
                     <span className="accion-icono">☰</span>
-                    <span className="accion-label">Lista</span>
+                    <span className="accion-etiqueta">Lista</span>
                   </button>
                   <div className={`accion ${estado.pendiente ? "accion--activa" : ""}`}>
                     <span className="accion-icono">⏱</span>
-                    <span className="accion-label">Pendiente</span>
+                    <span className="accion-etiqueta">Pendiente</span>
                   </div>
                   <div className={`accion ${estado.resena ? "accion--activa" : ""}`}>
                     <span className="accion-icono">✏</span>
-                    <span className="accion-label">Reseñado</span>
+                    <span className="accion-etiqueta">Reseñado</span>
                   </div>
                 </div>
 
+                {/* Puntuación propia si ya existe una reseña */}
                 {estado.resena && (
                   <div className="valoracion-propia">
-                    <p className="valoracion-label">Tu puntuación</p>
+                    <p className="valoracion-etiqueta">Tu puntuación</p>
                     <MostrarEstrellas rating={estado.resena.puntuacion} />
                   </div>
                 )}
@@ -264,6 +272,7 @@ export default function PaginaDetalle() {
                   </button>
                 )}
 
+                {/* Botón de watchlist: añade o quita el juego de los pendientes */}
                 <PendienteBtn
                   user={usuario}
                   juego={{ id, name: juego.name, cover: juego.cover }}
@@ -273,22 +282,24 @@ export default function PaginaDetalle() {
                 />
               </>
             ) : (
-              <p className="aviso-login">Inicia sesión para guardar tu actividad</p>
+              <p className="aviso-sesion">Inicia sesión para guardar tu actividad</p>
             )}
           </div>
         </div>
 
+        {/* Sección de reseñas de la comunidad con promedio global */}
         <div className="comunidad">
           <h2 className="comunidad-titulo">
             <span className="comunidad-acento" />
             Reseñas de la comunidad
           </h2>
+          {/* Promedio global calculado a partir de todas las valoraciones */}
           {resenas.length > 0 && (() => {
             const promedio = resenas.reduce((s, r) => s + Number(r.puntuacion), 0) / resenas.length;
             return (
               <div className="promedio">
                 <MostrarEstrellas rating={promedio} />
-                <span className="promedio-num">{promedio.toFixed(1)}</span>
+                <span className="promedio-numero">{promedio.toFixed(1)}</span>
                 <span className="promedio-total">({resenas.length} {resenas.length === 1 ? "valoración" : "valoraciones"})</span>
               </div>
             );
@@ -297,10 +308,11 @@ export default function PaginaDetalle() {
             <p className="comunidad-vacio">Aún no hay reseñas. ¡Sé el primero!</p>
           ) : (
             <div className="resenas-lista">
+              {/* Cada reseña es clicable si hay sesión: navega al perfil del autor */}
               {resenas.map((r, i) => (
                 <div
                   key={i}
-                  className={`resena-card${usuario && r.usuario_id ? " resena-card--click" : ""}`}
+                  className={`tarjeta-resena${usuario && r.usuario_id ? " tarjeta-resena--clicable" : ""}`}
                   onClick={() => usuario && r.usuario_id && router.push(`/usuario/${r.usuario_id}`)}
                   onTouchEnd={(e) => { if (usuario && r.usuario_id) { e.preventDefault(); router.push(`/usuario/${r.usuario_id}`); } }}
                 >
@@ -330,6 +342,7 @@ export default function PaginaDetalle() {
         </div>
       </div>
 
+      {/* Modal de reseña: se abre al pulsar "+ Añadir reseña" o "Editar reseña" */}
       {juego && usuario && (
         <PestanaResena
           igdbId={String(id)}
@@ -342,6 +355,7 @@ export default function PaginaDetalle() {
         />
       )}
 
+      {/* Modal de listas: añade el juego a una lista existente o crea una nueva */}
       <ListasModal
         user={usuario}
         game={juego ? { id, name: juego.name, cover: juego.cover, _esBuscador: true } : null}
