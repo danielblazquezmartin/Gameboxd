@@ -1,0 +1,6 @@
+# Scripts de shell siempre con LF (obligatorio para Linux)
+*.sh text eol=lf
+
+# Scripts de Windows con CRLF
+*.bat text eol=crlf
+*.ps1 text eol=crlf

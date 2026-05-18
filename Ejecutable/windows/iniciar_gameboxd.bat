@@ -21,8 +21,8 @@ if %errorlevel% neq 0 (
 :: Code page UTF-8: activo solo cuando ya somos administrador
 chcp 65001 >nul
 
-:: Carpeta raiz del proyecto = padre de Ejecutable/
-pushd "%~dp0.."
+:: Carpeta raiz del proyecto = dos niveles arriba (Ejecutable/windows/ -> raiz)
+pushd "%~dp0..\.."
 set "RAIZ=%CD%"
 popd
 
