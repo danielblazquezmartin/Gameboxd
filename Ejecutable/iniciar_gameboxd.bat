@@ -1,10 +1,12 @@
 @echo off
-chcp 65001 >nul
 setlocal enabledelayedexpansion
 title Gameboxd - Despliegue Local
 color 0A
 
 :: --- Auto-elevacion a administrador ---
+:: IMPORTANTE: chcp 65001 va DESPUES de este bloque.
+:: Si se pone antes, el echo codifica la ruta en UTF-8 y cscript no la entiende
+:: (la a-con-acento de Practicas se corrompe y Windows no encuentra el archivo).
 net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo  Solicitando permisos de administrador...
@@ -15,6 +17,9 @@ if %errorlevel% neq 0 (
     del "!vbs!" >nul 2>&1
     exit /b
 )
+
+:: Code page UTF-8: activo solo cuando ya somos administrador
+chcp 65001 >nul
 
 :: Carpeta raiz del proyecto = padre de Ejecutable/
 pushd "%~dp0.."

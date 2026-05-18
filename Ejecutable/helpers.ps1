@@ -57,7 +57,7 @@ function Ask([string]$prompt, [string]$default = 'S') {
     if ($Auto) { Log "Auto: '$default' para '$prompt'"; return $default }
     Write-Host "  >> $prompt [$default]: " -NoNewline -ForegroundColor Yellow
     $r = Read-Host
-    return if ([string]::IsNullOrWhiteSpace($r)) { $default } else { $r.Trim().ToUpper() }
+    if ([string]::IsNullOrWhiteSpace($r)) { return $default } else { return $r.Trim().ToUpper() }
 }
 
 function RefreshPath {
@@ -136,7 +136,18 @@ OK "Estructura del proyecto correcta"
 Step 1 8 'WSL2'
 
 $wslOk = $false
-try { $wslOk = (wsl --status 2>&1 | Out-String) -match '(?i)kernel|version' } catch {}
+# "version" (EN) vs "versión" (ES) — usar "vers" para cubrir ambos idiomas
+try { $wslOk = (wsl --status 2>&1 | Out-String) -match '(?i)kernel|vers' } catch {}
+if (-not $wslOk) {
+    try { $wslOk = (wsl --version 2>&1 | Out-String) -match '(?i)wsl|vers' } catch {}
+}
+if (-not $wslOk) {
+    try {
+        $f1 = (Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -EA Stop).State
+        $f2 = (Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -EA Stop).State
+        $wslOk = ($f1 -eq 'Enabled') -and ($f2 -eq 'Enabled')
+    } catch {}
+}
 
 if ($wslOk) {
     OK "WSL2 disponible"
@@ -259,7 +270,11 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 }
 
 # Arrancar Docker si no corre
-function Test-DockerRunning { (docker info 2>&1 | Out-String) -notmatch '(?i)error|cannot connect|is not running' }
+# Verifica explícitamente que el motor Linux responde (no solo que el CLI existe)
+function Test-DockerRunning {
+    $info = docker info 2>&1 | Out-String
+    return ($info -match '(?i)Operating System|Server Version|linux') -and ($info -notmatch '(?i)cannot connect|is not running|failed to connect')
+}
 
 if (-not (Test-DockerRunning)) {
     Nota "Iniciando Docker Desktop..."
@@ -272,10 +287,12 @@ if (-not (Test-DockerRunning)) {
         if ($i % 6 -eq 0 -and $i -gt 0) { Nota "Esperando Docker... ($([int]($i*5/60))m $($i*5%60)s)" }
     }
     if (-not (Test-DockerRunning)) {
-        Fail ("Docker no arranco en 5 minutos.`n" +
-              "  - Verifica que la virtualizacion (VT-x / AMD-V) este habilitada en la BIOS.`n" +
-              "  - En Windows 10 Home ejecuta: wsl --update`n" +
-              "  - Abre Docker Desktop manualmente y revisa el error.") 4
+        Fail ("Docker no arranco en modo Linux Containers en 5 minutos.`n" +
+              "  CAUSA MAS PROBABLE: Docker Desktop esta en modo 'Windows Containers'.`n" +
+              "  SOLUCION: Clic derecho en el icono de Docker (bandeja del sistema)`n" +
+              "            -> 'Switch to Linux containers...' -> espera que reinicie.`n" +
+              "  O bien: Docker Desktop -> Settings -> General -> 'Use the WSL 2 based engine'.`n" +
+              "  Otras causas: VT-x/AMD-V desactivado en BIOS, ejecuta 'wsl --update'.") 4
     }
 }
 OK "Docker en ejecucion"
@@ -340,27 +357,30 @@ if (-not $XamppDir) {
         if ($XamppDir) { OK "XAMPP instalado via winget en: $XamppDir" }
     }
 
-    # Descarga directa
+    # Descarga directa — SourceForge usa redirects JS, hay que usar curl.exe (incluido en Win10/11)
     if (-not $XamppDir) {
-        $urls = @(
-            'https://www.apachefriends.org/xampp-files/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe',
-            'https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download'
-        )
+        $sfUrl    = 'https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download'
         $instPath = Join-Path $env:TEMP 'xampp-installer.exe'
         $dl = $false
-        foreach ($url in $urls) {
-            try {
-                Nota "Descargando XAMPP..."
-                Invoke-WebRequest $url -OutFile $instPath -UseBasicParsing -UserAgent 'Mozilla/5.0' -TimeoutSec 180
-                if ((Get-Item $instPath -ErrorAction SilentlyContinue).Length -gt 10MB) { $dl = $true; break }
-            } catch { Log "XAMPP dl $url : $_" 'WARN' }
-        }
+        Nota "Descargando XAMPP (~160 MB, puede tardar varios minutos)..."
+        try {
+            & curl.exe -L -o $instPath --max-time 600 --retry 3 --silent --show-error $sfUrl 2>&1 | ForEach-Object { Log $_ }
+            $size = (Get-Item $instPath -ErrorAction SilentlyContinue).Length
+            if ($size -gt 50MB) { $dl = $true } else { Log "XAMPP: archivo descargado demasiado pequeno ($size bytes)" 'WARN' }
+        } catch { Log "XAMPP curl.exe fallo: $_" 'WARN' }
         if ($dl) {
             Write-Host ""
-            Write-Host "  Lanzando instalador de XAMPP." -ForegroundColor Yellow
+            Write-Host "  Lanzando instalador de XAMPP. Completalo en la ventana que se abre." -ForegroundColor Yellow
+            Write-Host "  Instala en C:\xampp (ruta por DEFECTO). El script continuara solo al terminar." -ForegroundColor Yellow
+            Start-Process $instPath -Wait
+            $XamppDir = Find-XamppDir
+        } else {
+            Write-Host ""
+            Write-Host "  No se pudo descargar XAMPP automaticamente." -ForegroundColor Yellow
+            Write-Host "  Descargalo manualmente desde: https://www.apachefriends.org/download.html" -ForegroundColor Yellow
             Write-Host "  Instala en C:\xampp (ruta por DEFECTO) y pulsa Enter al terminar." -ForegroundColor Yellow
-            Start-Process $instPath
-            $null = Read-Host "  >> Pulsa Enter cuando XAMPP este instalado"
+            Start-Process 'https://www.apachefriends.org/download.html'
+            $null = Read-Host "  >> Pulsa Enter cuando XAMPP este instalado"  # manual: no hay proceso que esperar
             $XamppDir = Find-XamppDir
         }
     }
@@ -378,13 +398,12 @@ $XamppCtrl = Join-Path $XamppDir 'xampp-control.exe'
 # ════════════════════════════════════════════════════════════════════════════════
 Step 5 8 'Puertos'
 
+# Solo comprobar los puertos que Docker necesita; 80 y 3306 los usa XAMPP (servicio requerido, no conflicto)
 $conflicts = @()
 foreach ($p in @(
     @{Port=3000; Name='Frontend Next.js'},
     @{Port=4000; Name='Backend Node'},
-    @{Port=8000; Name='API Python'},
-    @{Port=3306; Name='MySQL'},
-    @{Port=80;   Name='Apache HTTP'}
+    @{Port=8000; Name='API Python'}
 )) {
     $conn = Get-NetTCPConnection -LocalPort $p.Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($conn) {
@@ -406,7 +425,7 @@ if ($conflicts) {
     }
     Alrt "Continuando con puertos potencialmente en conflicto."
 } else {
-    OK "Puertos 80, 3000, 3306, 4000, 8000 libres"
+    OK "Puertos 3000, 4000, 8000 libres"
 }
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -515,15 +534,25 @@ Step 8 8 'Contenedores Docker'
 Nota "Ejecutando docker compose up -d..."
 Nota "(La primera vez puede tardar varios minutos mientras se construyen las imagenes)"
 Push-Location $Raiz
-docker compose up -d --build 2>&1 | ForEach-Object { Log $_; if ($_ -notmatch '^\s*$') { Write-Host "       $_" -ForegroundColor DarkGray } }
+# Capturar salida antes del pipe para que $LASTEXITCODE sea del proceso docker, no del pipe
+$composeLines = docker compose up -d --build 2>&1
 $composeOk = $LASTEXITCODE -eq 0
 Pop-Location
+$composeLines | ForEach-Object {
+    $line = if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
+    Log $line
+    if ($line -notmatch '^\s*$') { Write-Host "       $line" -ForegroundColor DarkGray }
+}
 
 if (-not $composeOk) {
-    Fail ("docker compose up fallo. Posibles causas:`n" +
-          "  - La imagen no se pudo construir (revisa el Dockerfile).`n" +
-          "  - El puerto ya esta en uso.`n" +
-          "  Detalle en: docker compose logs") 9
+    $errLines = $composeLines | Where-Object {
+        $_ -is [System.Management.Automation.ErrorRecord] -or ($_ -match 'error|Error|ERROR|failed|FAILED')
+    } | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() } }
+    $errSummary = ($errLines | Select-Object -Last 5) -join "`n  "
+    Fail ("docker compose up fallo.`n  $errSummary`n`n" +
+          "  Ejecuta manualmente para ver el error completo:`n" +
+          "    cd `"$Raiz`"`n" +
+          "    docker compose up --build") 9
 }
 OK "Contenedores levantados"
 
