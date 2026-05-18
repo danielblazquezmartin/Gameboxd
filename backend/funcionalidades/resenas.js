@@ -2,13 +2,13 @@
 // Una reseña es única por (usuario_id, juego_id). La puntuación va de 0.5 a 5 en pasos de 0.5.
 // Si el usuario reseña un juego que ya tenía reseñado, se actualiza (INSERT ... ON DUPLICATE KEY UPDATE).
 const express = require('express');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 const router = express.Router();
 
 // Migración: asegura que la columna puntuacion sea DECIMAL(3,1) para admitir medias estrellas (1.5, 2.5, etc.)
 (async () => {
     try {
-        await withDb(c => c.execute(`ALTER TABLE resenas MODIFY puntuacion DECIMAL(3,1) NOT NULL`));
+        await conBD(c => c.execute(`ALTER TABLE resenas MODIFY puntuacion DECIMAL(3,1) NOT NULL`));
     } catch (_) { /* columna ya es DECIMAL */ }
 })();
 
@@ -26,7 +26,7 @@ router.post('/resenas', async (req, res) => {
 
     try {
         const fechaFinal = fecha && new Date(fecha) <= new Date() ? fecha : null;
-        const [resultado] = await withDb(c => fechaFinal
+        const [resultado] = await conBD(c => fechaFinal
             ? c.execute(
                 `INSERT INTO resenas (usuario_id, juego_id, puntuacion, resena, fecha_creada)
                  VALUES (?, ?, ?, ?, ?)
@@ -52,7 +52,7 @@ router.post('/resenas', async (req, res) => {
         // Fire-and-forget: notifica a los seguidores sin bloquear la respuesta al cliente.
         // Solo se ejecuta cuando es una reseña NUEVA (affectedRows === 1), no en actualizaciones.
         if (resultado.insertId && resultado.affectedRows === 1) {
-            withDb(async (c) => {
+            conBD(async (c) => {
                 const [[juegoRows], [autorRows]] = await Promise.all([
                     c.execute('SELECT titulo, cover_url, igdb_id FROM juegos WHERE id = ?', [juego_id]),
                     c.execute('SELECT nombre_usuario, avatar FROM usuarios WHERE id = ?', [usuario_id]),
@@ -85,7 +85,7 @@ router.post('/resenas', async (req, res) => {
 // Ordenado por fecha descendente; incluye título, portada e igdb_id de cada juego.
 router.get('/resenas/usuario/:usuario_id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT r.id, r.puntuacion, r.resena, r.fecha_creada, r.fecha_actualizada,
                     j.id as juego_id, j.titulo, j.cover_url, j.igdb_id
              FROM resenas r
@@ -104,7 +104,7 @@ router.get('/resenas/usuario/:usuario_id', async (req, res) => {
 // Usado para precargar el formulario de edición en PestanaResena.
 router.get('/resenas/:usuario_id/:juego_id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             'SELECT * FROM resenas WHERE usuario_id = ? AND juego_id = ?',
             [req.params.usuario_id, req.params.juego_id]
         ));
@@ -135,7 +135,7 @@ router.put('/resenas/:usuario_id/:juego_id', async (req, res) => {
         const parametros = fecha
             ? [puntuacion, resena || '', fecha, usuario_id, juego_id]
             : [puntuacion, resena || '', usuario_id, juego_id];
-        const [resultado] = await withDb(c => c.execute(consulta, parametros));
+        const [resultado] = await conBD(c => c.execute(consulta, parametros));
         if (resultado.affectedRows === 0) return res.status(404).json({ error: 'Reseña no encontrada' });
         res.json({ mensaje: 'Reseña actualizada' });
     } catch {
@@ -146,7 +146,7 @@ router.put('/resenas/:usuario_id/:juego_id', async (req, res) => {
 // DELETE /api/resenas/:usuario_id/:juego_id — Elimina la reseña de un usuario sobre un juego.
 router.delete('/resenas/:usuario_id/:juego_id', async (req, res) => {
     try {
-        const [resultado] = await withDb(c => c.execute(
+        const [resultado] = await conBD(c => c.execute(
             'DELETE FROM resenas WHERE usuario_id = ? AND juego_id = ?',
             [req.params.usuario_id, req.params.juego_id]
         ));

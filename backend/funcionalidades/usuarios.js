@@ -1,7 +1,7 @@
 // Rutas de gestión de usuarios.
 // Cubre búsqueda de usuarios, obtención de perfil, actualización y estadísticas.
 const express = require('express');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 const router = express.Router();
 
 // GET /api/usuarios/buscar?q=texto — Búsqueda parcial de usuarios por nombre (para el buscador de amigos).
@@ -10,7 +10,7 @@ router.get('/usuarios/buscar', async (req, res) => {
     const q = (req.query.q || '').trim();
     if (!q) return res.json([]);
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT id, nombre_usuario AS username, avatar AS foto_perfil
              FROM usuarios WHERE nombre_usuario LIKE ? LIMIT 20`,
             [`%${q}%`]
@@ -24,7 +24,7 @@ router.get('/usuarios/buscar', async (req, res) => {
 // GET /api/usuario/:id — Datos completos de un usuario (usado para precargar el perfil propio).
 router.get('/usuario/:id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT id, nombre_usuario AS username, email, avatar AS foto_perfil
              FROM usuarios WHERE id = ?`,
             [req.params.id]
@@ -51,11 +51,11 @@ router.put('/usuario/:id', async (req, res) => {
             ? [username.trim(), foto_perfil, req.params.id]
             : [username.trim(), req.params.id];
 
-        const [result] = await withDb(c => c.execute(sql, params));
+        const [result] = await conBD(c => c.execute(sql, params));
         if (result.affectedRows === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
 
         // Devuelve el usuario actualizado para que el cliente actualice localStorage
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT id, nombre_usuario AS username, email, avatar AS foto_perfil FROM usuarios WHERE id = ?`,
             [req.params.id]
         ));
@@ -77,11 +77,11 @@ router.put('/usuario/:id', async (req, res) => {
 // Usado en la cabecera del perfil propio.
 router.get('/usuario/:id/estadisticas', async (req, res) => {
     try {
-        const [[segRow]] = await withDb(c => c.execute(
+        const [[segRow]] = await conBD(c => c.execute(
             'SELECT COUNT(*) as seguidores FROM seguidores WHERE seguido_id = ?',
             [req.params.id]
         ));
-        const [[statsRow]] = await withDb(c => c.execute(
+        const [[statsRow]] = await conBD(c => c.execute(
             'SELECT AVG(puntuacion) as promedio FROM resenas WHERE usuario_id = ?',
             [req.params.id]
         ));
@@ -98,21 +98,21 @@ router.get('/usuario/:id/estadisticas', async (req, res) => {
 // Usado en la página /usuario/:id. Incluye promedio, total de reseñas, seguidores y actividad reciente.
 router.get('/usuario/:id/publico', async (req, res) => {
     try {
-        const [[usuario]] = await withDb(c => c.execute(
+        const [[usuario]] = await conBD(c => c.execute(
             `SELECT id, nombre_usuario AS username, avatar AS foto_perfil FROM usuarios WHERE id = ?`,
             [req.params.id]
         ));
         if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-        const [[stats]] = await withDb(c => c.execute(
+        const [[stats]] = await conBD(c => c.execute(
             `SELECT AVG(puntuacion) as promedio, COUNT(*) as total_resenas FROM resenas WHERE usuario_id = ?`,
             [req.params.id]
         ));
-        const [[segRow]] = await withDb(c => c.execute(
+        const [[segRow]] = await conBD(c => c.execute(
             `SELECT COUNT(*) as total FROM seguidores WHERE seguido_id = ?`,
             [req.params.id]
         ));
-        const [resenas] = await withDb(c => c.execute(
+        const [resenas] = await conBD(c => c.execute(
             `SELECT r.puntuacion, r.resena, r.fecha_creada, j.titulo, j.cover_url, j.igdb_id
              FROM resenas r
              JOIN juegos j ON r.juego_id = j.id

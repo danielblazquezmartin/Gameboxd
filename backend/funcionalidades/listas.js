@@ -2,13 +2,13 @@
 // Un usuario puede crear múltiples listas, cada una con un nombre, descripción y juegos.
 // Tablas: listas (cabecera) + lista_juegos (juegos de cada lista).
 const express = require('express');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 const router = express.Router();
 
 // Crea las tablas listas y lista_juegos al arrancar si no existen
 (async () => {
     try {
-        await withDb(async (c) => {
+        await conBD(async (c) => {
             await c.execute(`
                 CREATE TABLE IF NOT EXISTS listas (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -35,7 +35,7 @@ const router = express.Router();
 // GET /api/listas/usuario/:usuario_id — Todas las listas del usuario con el número de juegos que contiene cada una.
 router.get('/listas/usuario/:usuario_id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT l.*, COUNT(lj.id) as juegos_count
              FROM listas l
              LEFT JOIN lista_juegos lj ON l.id = lj.lista_id
@@ -54,7 +54,7 @@ router.get('/listas/usuario/:usuario_id', async (req, res) => {
 // Usado por el modal de listas para marcar con check las listas donde ya está el juego.
 router.get('/listas/usuario/:usuario_id/contiene/:igdb_id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT lj.lista_id FROM lista_juegos lj
              JOIN listas l ON l.id = lj.lista_id
              WHERE l.usuario_id = ? AND lj.igdb_id = ?`,
@@ -70,7 +70,7 @@ router.get('/listas/usuario/:usuario_id/contiene/:igdb_id', async (req, res) => 
 router.post('/listas', async (req, res) => {
     const { usuario_id, nombre, descripcion } = req.body;
     try {
-        const [result] = await withDb(c => c.execute(
+        const [result] = await conBD(c => c.execute(
             'INSERT INTO listas (usuario_id, nombre, descripcion) VALUES (?, ?, ?)',
             [usuario_id, nombre, descripcion || '']
         ));
@@ -84,7 +84,7 @@ router.post('/listas', async (req, res) => {
 router.put('/listas/:lista_id', async (req, res) => {
     const { nombre, descripcion } = req.body;
     try {
-        await withDb(c => c.execute(
+        await conBD(c => c.execute(
             'UPDATE listas SET nombre = ?, descripcion = ? WHERE id = ?',
             [nombre, descripcion || '', req.params.lista_id]
         ));
@@ -97,7 +97,7 @@ router.put('/listas/:lista_id', async (req, res) => {
 // DELETE /api/listas/:lista_id — Elimina la lista y todos sus juegos en cascada (dos DELETEs dentro de una función).
 router.delete('/listas/:lista_id', async (req, res) => {
     try {
-        await withDb(async (c) => {
+        await conBD(async (c) => {
             await c.execute('DELETE FROM lista_juegos WHERE lista_id = ?', [req.params.lista_id]);
             await c.execute('DELETE FROM listas WHERE id = ?', [req.params.lista_id]);
         });
@@ -110,7 +110,7 @@ router.delete('/listas/:lista_id', async (req, res) => {
 // GET /api/listas/:lista_id/juegos — Todos los juegos de una lista concreta.
 router.get('/listas/:lista_id/juegos', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             'SELECT * FROM lista_juegos WHERE lista_id = ?',
             [req.params.lista_id]
         ));
@@ -125,7 +125,7 @@ router.get('/listas/:lista_id/juegos', async (req, res) => {
 router.post('/listas/:lista_id/juegos', async (req, res) => {
     const { igdb_id, titulo, cover_url } = req.body;
     try {
-        await withDb(c => c.execute(
+        await conBD(c => c.execute(
             'INSERT IGNORE INTO lista_juegos (lista_id, igdb_id, titulo, cover_url) VALUES (?, ?, ?, ?)',
             [req.params.lista_id, igdb_id, titulo, cover_url || '']
         ));
@@ -138,7 +138,7 @@ router.post('/listas/:lista_id/juegos', async (req, res) => {
 // DELETE /api/listas/:lista_id/juegos/:igdb_id — Elimina un juego de una lista.
 router.delete('/listas/:lista_id/juegos/:igdb_id', async (req, res) => {
     try {
-        await withDb(c => c.execute(
+        await conBD(c => c.execute(
             'DELETE FROM lista_juegos WHERE lista_id = ? AND igdb_id = ?',
             [req.params.lista_id, req.params.igdb_id]
         ));

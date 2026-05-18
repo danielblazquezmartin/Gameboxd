@@ -4,7 +4,7 @@
 // Incluye un array JUEGOS_OFFLINE como fallback cuando Twitch/IGDB no responde.
 const express = require('express');
 const axios = require('axios');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 const router = express.Router();
 
 // El token OAuth de Twitch expira cada hora; se cachea en memoria para reutilizarlo.
@@ -128,7 +128,7 @@ router.get('/juego/:id', async (req, res) => {
 // Join resenas → juegos → usuarios para obtener username y avatar del autor.
 router.get('/juego/:igdb_id/resenas', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             `SELECT r.puntuacion, r.resena, r.fecha_creada,
                     u.id AS usuario_id, u.nombre_usuario AS username, u.avatar AS foto_perfil
              FROM resenas r
@@ -150,7 +150,7 @@ router.get('/juego/:igdb_id/resenas', async (req, res) => {
 router.get('/juego/:igdb_id/usuario/:usuario_id/status', async (req, res) => {
     const { igdb_id, usuario_id } = req.params;
     try {
-        const resultado = await withDb(async (c) => {
+        const resultado = await conBD(async (c) => {
             // Comprueba biblioteca y pendientes en paralelo
             const [[favRows], [pendRows]] = await Promise.all([
                 c.execute('SELECT id FROM juegos WHERE igdb_id = ? AND usuario_id = ?', [igdb_id, usuario_id]),

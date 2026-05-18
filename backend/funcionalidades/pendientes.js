@@ -1,7 +1,7 @@
 // Rutas de la lista de pendientes (watchlist).
 // Almacena juegos que el usuario quiere jugar. Se eliminan automáticamente al reseñar el juego.
 const express = require('express');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 const router = express.Router();
 
 // Normaliza URLs de portada que llegan sin protocolo (//images.igdb.com → https://...)
@@ -13,7 +13,7 @@ const normalizarPortada = (url) => {
 // Crea la tabla pendientes al arrancar si no existe todavía
 (async () => {
     try {
-        await withDb(c => c.execute(`
+        await conBD(c => c.execute(`
             CREATE TABLE IF NOT EXISTS pendientes (
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 usuario_id INT NOT NULL,
@@ -30,7 +30,7 @@ const normalizarPortada = (url) => {
 // GET /api/pendientes/:usuario_id — Lista de pendientes del usuario, ordenada por fecha descendente.
 router.get('/pendientes/:usuario_id', async (req, res) => {
     try {
-        const [rows] = await withDb(c => c.execute(
+        const [rows] = await conBD(c => c.execute(
             'SELECT * FROM pendientes WHERE usuario_id = ? ORDER BY fecha DESC',
             [req.params.usuario_id]
         ));
@@ -45,7 +45,7 @@ router.get('/pendientes/:usuario_id', async (req, res) => {
 router.post('/pendientes', async (req, res) => {
     const { usuario_id, igdb_id, titulo, cover_url } = req.body;
     try {
-        await withDb(c => c.execute(
+        await conBD(c => c.execute(
             'INSERT IGNORE INTO pendientes (usuario_id, igdb_id, titulo, cover_url) VALUES (?, ?, ?, ?)',
             [usuario_id, igdb_id, titulo, normalizarPortada(cover_url)]
         ));
@@ -59,7 +59,7 @@ router.post('/pendientes', async (req, res) => {
 // Se llama desde el frontend al reseñar un juego o al pulsar el botón de quitar pendiente.
 router.delete('/pendientes/:usuario_id/:igdb_id', async (req, res) => {
     try {
-        await withDb(c => c.execute(
+        await conBD(c => c.execute(
             'DELETE FROM pendientes WHERE usuario_id = ? AND igdb_id = ?',
             [req.params.usuario_id, req.params.igdb_id]
         ));

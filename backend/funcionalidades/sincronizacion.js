@@ -2,7 +2,7 @@
 // Recibe cambios del frontend que se hicieron sin conexion y los procesa
 
 const express = require('express');
-const { withDb } = require('./db');
+const { conBD } = require('./db');
 
 const router = express.Router();
 
@@ -24,7 +24,7 @@ router.post('/sync', async (req, res) => {
 
         // Procesar segun el tipo de cambio
         if (endpoint.includes('/favoritos') && metodo === 'POST') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               'INSERT IGNORE INTO juegos (igdb_id, titulo, cover_url, usuario_id) VALUES (?, ?, ?, ?)',
               [datos.igdb_id, datos.titulo, datos.cover_url, datos.usuario_id]
@@ -32,7 +32,7 @@ router.post('/sync', async (req, res) => {
           });
           sincronizados++;
         } else if (endpoint.includes('/resenas') && metodo === 'POST') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               `INSERT INTO resenas (usuario_id, juego_id, puntuacion, resena, fecha_creada)
                VALUES (?, ?, ?, ?, NOW())
@@ -43,7 +43,7 @@ router.post('/sync', async (req, res) => {
           });
           sincronizados++;
         } else if (endpoint.includes('/seguir') && metodo === 'POST') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               'INSERT IGNORE INTO seguidores (seguidor_id, seguido_id) VALUES (?, ?)',
               [datos.seguidor_id, datos.seguido_id]
@@ -51,7 +51,7 @@ router.post('/sync', async (req, res) => {
           });
           sincronizados++;
         } else if (endpoint.includes('/seguir') && metodo === 'DELETE') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               'DELETE FROM seguidores WHERE seguidor_id = ? AND seguido_id = ?',
               [datos.seguidor_id, datos.seguido_id]
@@ -59,7 +59,7 @@ router.post('/sync', async (req, res) => {
           });
           sincronizados++;
         } else if (endpoint.includes('/listas') && metodo === 'POST') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               'INSERT INTO listas (usuario_id, nombre, descripcion) VALUES (?, ?, ?)',
               [datos.usuario_id, datos.nombre, datos.descripcion]
@@ -67,7 +67,7 @@ router.post('/sync', async (req, res) => {
           });
           sincronizados++;
         } else if (endpoint.includes('/pendientes') && metodo === 'POST') {
-          await withDb(async (c) => {
+          await conBD(async (c) => {
             await c.execute(
               'INSERT IGNORE INTO pendientes (usuario_id, igdb_id, titulo, cover_url) VALUES (?, ?, ?, ?)',
               [datos.usuario_id, datos.igdb_id, datos.titulo, datos.cover_url]

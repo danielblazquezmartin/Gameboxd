@@ -1,5 +1,5 @@
 // Helpers de conexión a MySQL.
-// Usar siempre withDb o withDbTransaction en lugar de crear conexiones manualmente.
+// Usar siempre conBD o conTransaccion en lugar de crear conexiones manualmente.
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
@@ -13,17 +13,17 @@ const dbConfig = {
 };
 
 // Crea una conexión, ejecuta fn(conexion) y la cierra siempre (incluso si fn lanza un error).
-// Uso: const [rows] = await withDb(c => c.execute('SELECT ...', [params]));
-async function withDb(fn) {
+// Uso: const [rows] = await conBD(c => c.execute('SELECT ...', [params]));
+async function conBD(fn) {
     const c = await mysql.createConnection(dbConfig);
     try { return await fn(c); }
     finally { await c.end(); }
 }
 
-// Como withDb, pero envuelve la ejecución en una transacción.
+// Como conBD, pero envuelve la ejecución en una transacción.
 // Si fn lanza un error se hace rollback automáticamente; si no, commit.
-// Uso: await withDbTransaction(async (c) => { await c.execute(...); await c.execute(...); });
-async function withDbTransaction(fn) {
+// Uso: await conTransaccion(async (c) => { await c.execute(...); await c.execute(...); });
+async function conTransaccion(fn) {
     const c = await mysql.createConnection(dbConfig);
     await c.beginTransaction();
     try {
@@ -38,4 +38,4 @@ async function withDbTransaction(fn) {
     }
 }
 
-module.exports = { mysql, dbConfig, withDb, withDbTransaction };
+module.exports = { mysql, dbConfig, conBD, conTransaccion };
