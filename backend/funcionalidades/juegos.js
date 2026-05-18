@@ -200,12 +200,12 @@ router.get('/traducir', async (req, res) => {
     const texto = req.query.q;
     if (!texto) return res.json({ traducido: '' });
     try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q=${encodeURIComponent(texto)}`;
-        const r = await axios.get(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-        // La respuesta es un array anidado: [[["texto traducido", "texto original", ...],...],...]
-        const traducido = r.data[0]?.map(seg => seg[0]).join('') || '';
+        const url = `https://lingva.ml/api/v1/en/es/${encodeURIComponent(texto)}`;
+        const r = await axios.get(url, { timeout: 8000 });
+        const traducido = r.data?.translation || '';
         res.json({ traducido });
-    } catch {
+    } catch (e) {
+        console.error('[traducir] Error:', e?.message || e);
         res.json({ traducido: '' });
     }
 });
