@@ -32,7 +32,7 @@ fail() {
     exit "$code"
 }
 
-TOTAL=7
+TOTAL=8
 log "INFO" "=== INICIO DESPLIEGUE === Raiz=$RAIZ"
 
 # ── Banner ─────────────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ pkg_install() {
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 0 — Preflight
 # ════════════════════════════════════════════════════════════════════════════════
-step 0 'Comprobaciones previas'
+step 1 'Comprobaciones previas'
 
 # Arquitectura
 ARCH=$(uname -m)
@@ -87,8 +87,8 @@ ok "Espacio libre: ${RAIZ_DISK} GB"
 
 # Conectividad a internet
 INET=false
-if curl -s --connect-timeout 4 -o /dev/null https://8.8.8.8 2>/dev/null || \
-   curl -s --connect-timeout 4 -o /dev/null https://google.com 2>/dev/null; then
+if curl -s --connect-timeout 4 -o /dev/null https://google.com 2>/dev/null || \
+   curl -s --connect-timeout 4 -o /dev/null https://cloudflare.com 2>/dev/null; then
     INET=true; ok "Conectividad a internet OK"
 else
     alrt "Sin internet. Las instalaciones automáticas pueden fallar."
@@ -103,7 +103,7 @@ ok "Estructura del proyecto correcta"
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 1 — Node.js
 # ════════════════════════════════════════════════════════════════════════════════
-step 1 'Node.js'
+step 2 'Node.js'
 
 get_node_major() {
     command -v node &>/dev/null || { echo 0; return; }
@@ -144,7 +144,7 @@ fi
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 2 — Docker Engine
 # ════════════════════════════════════════════════════════════════════════════════
-step 2 'Docker Engine'
+step 3 'Docker Engine'
 
 if ! command -v docker &>/dev/null; then
     nota "Instalando Docker Engine..."
@@ -196,7 +196,7 @@ ok "Docker en ejecución"
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 3 — MySQL/MariaDB + Apache
 # ════════════════════════════════════════════════════════════════════════════════
-step 3 'MySQL/MariaDB y Apache'
+step 4 'MySQL/MariaDB y Apache'
 
 case $PKG in
     apt)
@@ -249,7 +249,7 @@ fi
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 4 — Conflictos de puerto
 # ════════════════════════════════════════════════════════════════════════════════
-step 4 'Puertos'
+step 5 'Puertos'
 
 CONFLICTS=()
 for entry in "3000:Frontend Next.js" "4000:Backend Node" "8000:API Python"; do
@@ -277,7 +277,7 @@ fi
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 5 — Arrancar servicios
 # ════════════════════════════════════════════════════════════════════════════════
-step 5 'MySQL y Apache'
+step 6 'MySQL y Apache'
 
 # MySQL
 if ! systemctl is-active --quiet "$MYSQL_SVC" 2>/dev/null; then
@@ -308,7 +308,7 @@ systemctl is-active --quiet "$APACHE_SVC" 2>/dev/null \
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 6 — Base de datos
 # ════════════════════════════════════════════════════════════════════════════════
-step 6 'Base de datos'
+step 7 'Base de datos'
 
 nota "Importando esquema SQL..."
 if mysql -u root < "$RAIZ/sql.sql" 2>>"$LOG_FILE"; then
@@ -320,7 +320,7 @@ fi
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 7 — Docker Compose + Frontend
 # ════════════════════════════════════════════════════════════════════════════════
-step 7 'Contenedores Docker'
+step 8 'Contenedores Docker'
 
 nota "Ejecutando docker compose up -d..."
 nota "(La primera vez puede tardar varios minutos mientras se construyen las imágenes)"

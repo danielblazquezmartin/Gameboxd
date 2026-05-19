@@ -231,7 +231,13 @@ if ((Get-NodeMajor) -ge 18) {
     # Metodo 3: MSI directo
     if (-not $installed -and $inet) {
         Nota "Descargando instalador MSI de Node.js..."
-        $msiUrl  = 'https://nodejs.org/dist/latest-v22.x/node-v22.14.0-x64.msi'
+        $msiUrl = $null
+        try {
+            $idx = Invoke-WebRequest 'https://nodejs.org/dist/latest-v22.x/' -UseBasicParsing -TimeoutSec 20
+            $msiName = [regex]::Match($idx.Content, 'node-v[\d.]+-x64\.msi').Value
+            if ($msiName) { $msiUrl = "https://nodejs.org/dist/latest-v22.x/$msiName" }
+        } catch {}
+        if (-not $msiUrl) { $msiUrl = 'https://nodejs.org/dist/latest-v22.x/node-v22.14.0-x64.msi' }
         $msiPath = Join-Path $env:TEMP 'node-installer.msi'
         try {
             Invoke-WebRequest $msiUrl -OutFile $msiPath -UseBasicParsing -TimeoutSec 120
@@ -302,8 +308,8 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
 
 # Verifica que el motor Linux responde (no solo que el CLI existe)
 function Test-DockerRunning {
-    $info = docker info 2>&1 | Out-String
-    return ($info -match '(?i)Operating System|Server Version|linux') -and ($info -notmatch '(?i)cannot connect|is not running|failed to connect')
+    docker info 2>&1 | Out-Null
+    return $LASTEXITCODE -eq 0
 }
 
 if (-not (Test-DockerRunning)) {
@@ -341,6 +347,7 @@ if (Test-Path $dockerSettings) {
             $dockerExe = Find-DockerExe
             if ($dockerExe) { Start-Process $dockerExe } else { Start-Process 'Docker Desktop' }
             for ($i = 0; $i -lt 24 -and -not (Test-DockerRunning); $i++) { Start-Sleep 5 }
+            if (-not (Test-DockerRunning)) { Fail "Docker no arranco tras aplicar el mirror. Abre Docker Desktop manualmente y vuelve a ejecutar." 4 }
         }
     } catch { Log "Mirror config error: $_" 'WARN' }
 }
@@ -389,7 +396,12 @@ if (-not $XamppDir) {
 
     # Descarga directa
     if (-not $XamppDir) {
-        $sfUrl    = 'https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download'
+        $sfUrl = $null
+        try {
+            $dlPage = Invoke-WebRequest 'https://www.apachefriends.org/download.html' -UseBasicParsing -TimeoutSec 20
+            $sfUrl = [regex]::Match($dlPage.Content, 'https://sourceforge\.net/projects/xampp/files/[^"]+xampp-windows-x64[^"]+installer\.exe/download').Value
+        } catch {}
+        if (-not $sfUrl) { $sfUrl = 'https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download' }
         $instPath = Join-Path $env:TEMP 'xampp-installer.exe'
         $dl = $false
         Nota "Descargando XAMPP (~160 MB, puede tardar varios minutos)..."
@@ -554,6 +566,16 @@ OK "Base de datos importada"
 # ════════════════════════════════════════════════════════════════════════════════
 Step 8 8 'Contenedores Docker'
 
+# Docker puede haberse cerrado durante los pasos anteriores (XAMPP, MySQL, etc.)
+if (-not (Test-DockerRunning)) {
+    Nota "Docker no responde, intentando reiniciar..."
+    $dockerExe = Find-DockerExe
+    if ($dockerExe) { Start-Process $dockerExe } else { Start-Process 'Docker Desktop' }
+    for ($i = 0; $i -lt 24 -and -not (Test-DockerRunning); $i++) { Start-Sleep 5 }
+    if (-not (Test-DockerRunning)) { Fail "Docker no responde antes de ejecutar docker compose. Abre Docker Desktop manualmente y vuelve a ejecutar." 4 }
+    OK "Docker en ejecucion"
+}
+
 Nota "Ejecutando docker compose up -d..."
 Nota "(La primera vez puede tardar varios minutos mientras se construyen las imagenes)"
 Push-Location $Raiz
@@ -586,6 +608,12 @@ for ($i = 0; $i -lt 20 -and -not $frontendUp; $i++) {
     try {
         $null = Invoke-WebRequest 'http://localhost:3000' -UseBasicParsing -TimeoutSec 4 -ErrorAction Stop
         $frontendUp = $true
+    } catch [System.Net.WebException] {
+        if ($_.Exception.Response -ne $null) { $frontendUp = $true }
+        else {
+            if ($i -eq 5 -or $i -eq 10) { Nota "Esperando al frontend... ($($i*8+12)s / 172s)" }
+            Start-Sleep 8
+        }
     } catch {
         if ($i -eq 5 -or $i -eq 10) { Nota "Esperando al frontend... ($($i*8+12)s / 172s)" }
         Start-Sleep 8
