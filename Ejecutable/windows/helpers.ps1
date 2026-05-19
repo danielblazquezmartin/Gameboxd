@@ -81,7 +81,7 @@ if ($Auto) { Write-Host "  [Modo automatico]" -ForegroundColor DarkGray }
 Write-Host ""
 
 # Códigos de salida: 0=OK, 1=preflight, 2=wsl, 3=nodejs, 4=docker,
-#                   5=xampp, 6=puertos, 7=mysql, 8=bd, 9=compose, 9=frontend
+#                   5=xampp, 6=puertos, 7=mysql, 8=bd, 9=compose
 
 # ════════════════════════════════════════════════════════════════════════════════
 # PASO 0 — Preflight
@@ -135,19 +135,50 @@ OK "Estructura del proyecto correcta"
 # ════════════════════════════════════════════════════════════════════════════════
 Step 1 8 'WSL2'
 
+# IMPORTANTE: No usar regex sobre la salida de wsl.exe porque la codificacion
+# de caracteres (tildes, etc.) se corrompe al capturar stdout en algunas consolas,
+# haciendo que el match falle aunque WSL este instalado.
+# Nos fiamos UNICAMENTE del exit code: 0 = instalado y operativo.
+
 $wslOk = $false
-# "version" (EN) vs "versión" (ES) — usar "vers" para cubrir ambos idiomas
-try { $wslOk = (wsl --status 2>&1 | Out-String) -match '(?i)kernel|vers' } catch {}
-if (-not $wslOk) {
-    try { $wslOk = (wsl --version 2>&1 | Out-String) -match '(?i)wsl|vers' } catch {}
-}
+
+# Metodo 1: wsl --version devuelve exit code 0 si WSL2 esta instalado
+try {
+    wsl --version 2>&1 | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        $wslOk = $true
+        Log "WSL2 detectado via --version (exit code 0)"
+    }
+} catch {}
+
+# Metodo 2: wsl --status devuelve exit code 0 si WSL esta operativo
 if (-not $wslOk) {
     try {
-        $f1 = (Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -EA Stop).State
-        $f2 = (Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -EA Stop).State
-        $wslOk = ($f1 -eq 'Enabled') -and ($f2 -eq 'Enabled')
+        wsl --status 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            $wslOk = $true
+            Log "WSL2 detectado via --status (exit code 0)"
+        }
     } catch {}
 }
+
+# Metodo 3: llamar wsl.exe por ruta completa
+if (-not $wslOk) {
+    $wslExe = "$env:SystemRoot\System32\wsl.exe"
+    if (Test-Path $wslExe) {
+        try {
+            & $wslExe --version 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                $wslOk = $true
+                Log "WSL2 detectado via ruta directa wsl.exe (exit code 0)"
+            }
+        } catch {}
+    }
+}
+
+# NOTA: No se usa Get-WindowsOptionalFeature como criterio porque en WSL2 moderno
+# (instalado desde la Microsoft Store) el feature puede aparecer como "Disabled"
+# aunque WSL2 funcione correctamente.
 
 if ($wslOk) {
     OK "WSL2 disponible"
@@ -166,7 +197,7 @@ if ($wslOk) {
 }
 
 # ════════════════════════════════════════════════════════════════════════════════
-# PASO 2 — Node.js  (necesario en host para tareas de desarrollo)
+# PASO 2 — Node.js
 # ════════════════════════════════════════════════════════════════════════════════
 Step 2 8 'Node.js'
 
@@ -181,7 +212,7 @@ if ((Get-NodeMajor) -ge 18) {
     Nota "Node.js no encontrado (o version antigua). Instalando..."
     $installed = $false
 
-    # Método 1: winget
+    # Metodo 1: winget
     if (-not $installed -and (Get-Command winget -ErrorAction SilentlyContinue)) {
         Nota "Probando winget..."
         winget install OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements --silent 2>&1 | ForEach-Object { Log $_ }
@@ -189,7 +220,7 @@ if ((Get-NodeMajor) -ge 18) {
         if ((Get-NodeMajor) -ge 18) { $installed = $true; OK "Node.js instalado via winget" }
     }
 
-    # Método 2: Chocolatey
+    # Metodo 2: Chocolatey
     if (-not $installed -and (Get-Command choco -ErrorAction SilentlyContinue)) {
         Nota "Probando Chocolatey..."
         choco install nodejs-lts -y 2>&1 | ForEach-Object { Log $_ }
@@ -197,7 +228,7 @@ if ((Get-NodeMajor) -ge 18) {
         if ((Get-NodeMajor) -ge 18) { $installed = $true; OK "Node.js instalado via Chocolatey" }
     }
 
-    # Método 3: MSI directo
+    # Metodo 3: MSI directo
     if (-not $installed -and $inet) {
         Nota "Descargando instalador MSI de Node.js..."
         $msiUrl  = 'https://nodejs.org/dist/latest-v22.x/node-v22.14.0-x64.msi'
@@ -269,8 +300,7 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     OK "Docker Desktop ya instalado"
 }
 
-# Arrancar Docker si no corre
-# Verifica explícitamente que el motor Linux responde (no solo que el CLI existe)
+# Verifica que el motor Linux responde (no solo que el CLI existe)
 function Test-DockerRunning {
     $info = docker info 2>&1 | Out-String
     return ($info -match '(?i)Operating System|Server Version|linux') -and ($info -notmatch '(?i)cannot connect|is not running|failed to connect')
@@ -357,7 +387,7 @@ if (-not $XamppDir) {
         if ($XamppDir) { OK "XAMPP instalado via winget en: $XamppDir" }
     }
 
-    # Descarga directa — SourceForge usa redirects JS, hay que usar curl.exe (incluido en Win10/11)
+    # Descarga directa
     if (-not $XamppDir) {
         $sfUrl    = 'https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-windows-x64-8.2.12-0-VS16-installer.exe/download'
         $instPath = Join-Path $env:TEMP 'xampp-installer.exe'
@@ -380,7 +410,7 @@ if (-not $XamppDir) {
             Write-Host "  Descargalo manualmente desde: https://www.apachefriends.org/download.html" -ForegroundColor Yellow
             Write-Host "  Instala en C:\xampp (ruta por DEFECTO) y pulsa Enter al terminar." -ForegroundColor Yellow
             Start-Process 'https://www.apachefriends.org/download.html'
-            $null = Read-Host "  >> Pulsa Enter cuando XAMPP este instalado"  # manual: no hay proceso que esperar
+            $null = Read-Host "  >> Pulsa Enter cuando XAMPP este instalado"
             $XamppDir = Find-XamppDir
         }
     }
@@ -398,7 +428,6 @@ $XamppCtrl = Join-Path $XamppDir 'xampp-control.exe'
 # ════════════════════════════════════════════════════════════════════════════════
 Step 5 8 'Puertos'
 
-# Solo comprobar los puertos que Docker necesita; 80 y 3306 los usa XAMPP (servicio requerido, no conflicto)
 $conflicts = @()
 foreach ($p in @(
     @{Port=3000; Name='Frontend Next.js'},
@@ -442,26 +471,21 @@ function Test-MySQL([string]$exe, [string]$pwd) {
 
 $mysqlPwd = ''
 
-# Intentar arrancar MySQL si no responde
 if (-not (Test-MySQL $MySqlExe '')) {
     Nota "Arrancando MySQL..."
 
-    # Intentar vía servicio Windows (XAMPP por defecto NO registra servicio, pero algunos usuarios sí lo instalan)
     foreach ($svc in @('mysql','MySQL','mysql80','MySQL80','mariadb','MariaDB')) {
         $s = Get-Service $svc -ErrorAction SilentlyContinue
         if ($s -and $s.Status -ne 'Running') { Start-Service $svc -ErrorAction SilentlyContinue; Start-Sleep 2; break }
     }
 
-    # Si sigue sin responder, lanzar mysqld directamente
     if (-not (Test-MySQL $MySqlExe '')) {
         if (Test-Path $MySqldExe) {
             Start-Process $MySqldExe -ArgumentList '--standalone' -WindowStyle Hidden
         } elseif (Test-Path (Join-Path $XamppDir 'mysql_start.bat')) {
             Start-Process (Join-Path $XamppDir 'mysql_start.bat') -WindowStyle Hidden
         }
-        # Abrir panel de XAMPP para que el usuario pueda intervenir
         if (Test-Path $XamppCtrl) { Start-Process $XamppCtrl }
-        # Esperar hasta 30 s
         for ($w = 0; $w -lt 10 -and -not (Test-MySQL $MySqlExe ''); $w++) { Start-Sleep 3 }
     }
 
@@ -489,7 +513,7 @@ if (-not (Get-Process httpd -ErrorAction SilentlyContinue)) {
         if ($s -and $s.Status -ne 'Running') { Start-Service $svc -ErrorAction SilentlyContinue; Start-Sleep 2; break }
     }
     if (-not (Get-Process httpd -ErrorAction SilentlyContinue)) {
-        if      (Test-Path $ApacheExe)                            { Start-Process $ApacheExe -WindowStyle Hidden }
+        if      (Test-Path $ApacheExe)                               { Start-Process $ApacheExe -WindowStyle Hidden }
         elseif  (Test-Path (Join-Path $XamppDir 'apache_start.bat')) { Start-Process (Join-Path $XamppDir 'apache_start.bat') -WindowStyle Hidden }
         Start-Sleep 4
     }
@@ -507,14 +531,13 @@ Step 7 8 'Base de datos'
 $sqlFile = Join-Path $Raiz 'sql.sql'
 Nota "Importando esquema SQL..."
 
-# Usar ProcessStartInfo para redirigir stdin sin pasar por el shell (evita problemas de quoting)
 $psi = [System.Diagnostics.ProcessStartInfo]::new($MySqlExe)
-$psi.Arguments          = '-u root' + $(if ($mysqlPwd) { " -p`"$mysqlPwd`"" } else { '' })
-$psi.RedirectStandardInput  = $true
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError  = $true
-$psi.UseShellExecute    = $false
-$psi.CreateNoWindow     = $true
+$psi.Arguments               = '-u root' + $(if ($mysqlPwd) { " -p`"$mysqlPwd`"" } else { '' })
+$psi.RedirectStandardInput   = $true
+$psi.RedirectStandardOutput  = $true
+$psi.RedirectStandardError   = $true
+$psi.UseShellExecute         = $false
+$psi.CreateNoWindow          = $true
 $proc = [System.Diagnostics.Process]::Start($psi)
 $proc.StandardInput.Write([System.IO.File]::ReadAllText($sqlFile))
 $proc.StandardInput.Close()
@@ -534,7 +557,6 @@ Step 8 8 'Contenedores Docker'
 Nota "Ejecutando docker compose up -d..."
 Nota "(La primera vez puede tardar varios minutos mientras se construyen las imagenes)"
 Push-Location $Raiz
-# Capturar salida antes del pipe para que $LASTEXITCODE sea del proceso docker, no del pipe
 $composeLines = docker compose up -d --build 2>&1
 $composeOk = $LASTEXITCODE -eq 0
 Pop-Location
