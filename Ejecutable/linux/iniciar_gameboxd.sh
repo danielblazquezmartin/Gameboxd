@@ -88,6 +88,7 @@ ok "Espacio libre: ${RAIZ_DISK} GB"
 # Asegurar curl disponible antes de usarlo
 if ! command -v curl &>/dev/null; then
     nota "Instalando curl..."
+    pkg_update
     pkg_install curl
 fi
 

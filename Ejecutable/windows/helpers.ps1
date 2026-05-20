@@ -279,15 +279,16 @@ function Find-DockerExe {
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     if (-not $inet) { Fail "Sin internet: no se puede descargar Docker Desktop. Instalalo desde https://www.docker.com/products/docker-desktop/" 4 }
-    Nota "Descargando Docker Desktop..."
+    Nota "Descargando Docker Desktop (~600 MB, puede tardar varios minutos)..."
     $instPath = Join-Path $env:TEMP 'DockerDesktopInstaller.exe'
-    try {
-        Invoke-WebRequest 'https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe' `
-            -OutFile $instPath -UseBasicParsing -TimeoutSec 300
-    } catch { Fail "No se pudo descargar Docker Desktop: $_" 4 }
+    & curl.exe -L -o $instPath --retry 3 --show-error 'https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe' 2>&1 | ForEach-Object { Log $_ }
+    $dlSize = (Get-Item $instPath -ErrorAction SilentlyContinue).Length
+    if (-not $dlSize -or $dlSize -lt 100MB) { Fail "No se pudo descargar Docker Desktop (archivo incompleto). Comprueba la conexion e intentalo de nuevo." 4 }
 
-    Nota "Instalando Docker Desktop (puede tardar varios minutos)..."
-    Start-Process $instPath -Wait -ArgumentList 'install','--quiet','--accept-license'
+    Write-Host ""
+    Write-Host "  Lanzando instalador de Docker Desktop. Completalo en la ventana que se abre." -ForegroundColor Yellow
+    Write-Host "  El script continuara automaticamente al terminar." -ForegroundColor Yellow
+    Start-Process $instPath -Wait
     Remove-Item $instPath -Force -ErrorAction SilentlyContinue
     RefreshPath
 
@@ -551,7 +552,7 @@ $psi.RedirectStandardError   = $true
 $psi.UseShellExecute         = $false
 $psi.CreateNoWindow          = $true
 $proc = [System.Diagnostics.Process]::Start($psi)
-$proc.StandardInput.Write([System.IO.File]::ReadAllText($sqlFile))
+$proc.StandardInput.Write([System.IO.File]::ReadAllText($sqlFile, [System.Text.Encoding]::UTF8))
 $proc.StandardInput.Close()
 $out = $proc.StandardOutput.ReadToEnd()
 $err = $proc.StandardError.ReadToEnd()
@@ -579,20 +580,16 @@ if (-not (Test-DockerRunning)) {
 Nota "Ejecutando docker compose up -d..."
 Nota "(La primera vez puede tardar varios minutos mientras se construyen las imagenes)"
 Push-Location $Raiz
-$composeLines = docker compose up -d --build 2>&1
-$composeOk = $LASTEXITCODE -eq 0
-Pop-Location
-$composeLines | ForEach-Object {
+docker compose up -d --build 2>&1 | ForEach-Object {
     $line = if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
     Log $line
     if ($line -notmatch '^\s*$') { Write-Host "       $line" -ForegroundColor DarkGray }
 }
+$composeOk = $LASTEXITCODE -eq 0
+Pop-Location
 
 if (-not $composeOk) {
-    $errLines = $composeLines | Where-Object {
-        $_ -is [System.Management.Automation.ErrorRecord] -or ($_ -match 'error|Error|ERROR|failed|FAILED')
-    } | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() } }
-    $errSummary = ($errLines | Select-Object -Last 5) -join "`n  "
+    $errSummary = (Select-String -Path $LogFile -Pattern 'error|failed' -SimpleMatch | Select-Object -Last 5 | ForEach-Object { $_.Line }) -join "`n  "
     Fail ("docker compose up fallo.`n  $errSummary`n`n" +
           "  Ejecuta manualmente para ver el error completo:`n" +
           "    cd `"$Raiz`"`n" +
