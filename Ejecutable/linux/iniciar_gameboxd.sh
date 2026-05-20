@@ -52,7 +52,7 @@ fi
 pkg_update() {
     nota "Actualizando listas de paquetes..."
     case $PKG in
-        apt)    apt-get update -qq 2>&1 | tee -a "$LOG_FILE" ;;
+        apt)    apt-get -o DPkg::Lock::Timeout=120 update -qq 2>&1 | tee -a "$LOG_FILE" ;;
         dnf)    dnf check-update -q 2>&1 | tee -a "$LOG_FILE" || true ;;
         yum)    yum check-update -q 2>&1 | tee -a "$LOG_FILE" || true ;;
         pacman) pacman -Sy --noconfirm 2>&1 | tee -a "$LOG_FILE" ;;
@@ -62,7 +62,7 @@ pkg_update() {
 
 pkg_install() {
     case $PKG in
-        apt)    apt-get install -y -q "$@" 2>&1 | tee -a "$LOG_FILE" ;;
+        apt)    apt-get -o DPkg::Lock::Timeout=120 install -y -q "$@" 2>&1 | tee -a "$LOG_FILE" ;;
         dnf)    dnf install -y -q "$@" 2>&1 | tee -a "$LOG_FILE" ;;
         yum)    yum install -y -q "$@" 2>&1 | tee -a "$LOG_FILE" ;;
         pacman) pacman -S --noconfirm --needed "$@" 2>&1 | tee -a "$LOG_FILE" ;;
@@ -84,6 +84,12 @@ ok "Arquitectura: $ARCH"
 RAIZ_DISK=$(df -BG "$RAIZ" | awk 'NR==2 {gsub("G",""); print $4}')
 [[ "$RAIZ_DISK" -lt 10 ]] && fail "Espacio libre insuficiente: ${RAIZ_DISK} GB. Se requieren al menos 10 GB." 1
 ok "Espacio libre: ${RAIZ_DISK} GB"
+
+# Asegurar curl disponible antes de usarlo
+if ! command -v curl &>/dev/null; then
+    nota "Instalando curl..."
+    pkg_install curl
+fi
 
 # Conectividad a internet
 INET=false
