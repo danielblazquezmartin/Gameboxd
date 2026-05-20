@@ -302,6 +302,48 @@ done
 $MYSQL_OK || fail "MySQL no responde tras arrancar.\nRevisa el servicio con: sudo systemctl status $MYSQL_SVC" 7
 ok "MySQL en ejecución"
 
+# ── Configurar acceso TCP a MySQL para contenedores Docker ────────────────────
+# Por defecto en Ubuntu, root solo acepta conexiones por socket Unix, pero los
+# contenedores se conectan por TCP a host.docker.internal:3306 (IP del bridge).
+# Sin esto, los servicios Docker reciben "Access denied" o "Host not allowed".
+nota "Configurando MySQL para aceptar conexiones desde los contenedores..."
+
+# 1) Crear usuario root@'%' sin contraseña con permisos totales
+mysql -u root >> "$LOG_FILE" 2>&1 <<EOF
+CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '';
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+EOF
+
+# 2) Localizar el archivo de configuración de MySQL/MariaDB
+MYSQL_CNF=""
+for candidate in \
+    /etc/mysql/mysql.conf.d/mysqld.cnf \
+    /etc/mysql/mariadb.conf.d/50-server.cnf \
+    /etc/my.cnf.d/server.cnf \
+    /etc/my.cnf; do
+    [[ -f "$candidate" ]] && { MYSQL_CNF="$candidate"; break; }
+done
+
+# 3) Configurar bind-address = 0.0.0.0 para que escuche en todas las interfaces
+if [[ -n "$MYSQL_CNF" ]]; then
+    if grep -qE "^[[:space:]]*#?[[:space:]]*bind-address" "$MYSQL_CNF"; then
+        sed -i 's|^[[:space:]]*#\?[[:space:]]*bind-address.*|bind-address = 0.0.0.0|' "$MYSQL_CNF"
+    else
+        sed -i '/^\[mysqld\]/a bind-address = 0.0.0.0' "$MYSQL_CNF"
+    fi
+    systemctl restart "$MYSQL_SVC" 2>&1 | tee -a "$LOG_FILE"
+    sleep 4
+    # Esperar a que MySQL vuelva a responder tras el restart
+    for i in {1..6}; do
+        mysql -u root -e "SELECT 1;" &>/dev/null && break
+        sleep 2
+    done
+    ok "MySQL configurado para acceso TCP ($MYSQL_CNF)"
+else
+    alrt "No se encontró el archivo de configuración de MySQL; los contenedores pueden fallar al conectar."
+fi
+
 # Apache
 if ! systemctl is-active --quiet "$APACHE_SVC" 2>/dev/null; then
     nota "Arrancando $APACHE_SVC..."
@@ -357,16 +399,10 @@ $FRONTEND_UP || fail "El frontend no responde tras 3 minutos.\n  Revisa los logs
 
 # ── Fin ────────────────────────────────────────────────────────────────────────
 log "INFO" "=== DESPLIEGUE COMPLETADO ==="
-printf '\n  %b================================================%b\n' "$GREEN" "$RESET"
-printf '     %bAbriendo http://localhost:3000%b\n' "$GREEN" "$RESET"
-printf '  %b================================================%b\n\n' "$GREEN" "$RESET"
 
-# Abrir navegador como el usuario original (no root)
-for browser_cmd in xdg-open gnome-open kde-open; do
-    if command -v "$browser_cmd" &>/dev/null; then
-        sudo -u "$ORIGINAL_USER" "$browser_cmd" http://localhost:3000 &
-        break
-    fi
-done
+printf '\n  %b================================================%b\n' "$GREEN" "$RESET"
+printf '     %b¡Listo!%b\n' "$GREEN" "$RESET"
+printf '     %bAbre en tu navegador:%b http://localhost:3000\n' "$WHITE" "$RESET"
+printf '  %b================================================%b\n\n' "$GREEN" "$RESET"
 
 exit 0
