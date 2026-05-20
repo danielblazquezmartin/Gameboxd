@@ -119,11 +119,11 @@ else
 
     case $PKG in
         apt)
-            curl -fsSL https://deb.nodesource.com/setup_lts.x 2>>"$LOG_FILE" | bash - 2>&1 | tee -a "$LOG_FILE"
+            curl -fsSL https://deb.nodesource.com/setup_20.x 2>>"$LOG_FILE" | bash - 2>&1 | tee -a "$LOG_FILE"
             pkg_install nodejs
             ;;
         dnf|yum)
-            curl -fsSL https://rpm.nodesource.com/setup_lts.x 2>>"$LOG_FILE" | bash - 2>&1 | tee -a "$LOG_FILE"
+            curl -fsSL https://rpm.nodesource.com/setup_20.x 2>>"$LOG_FILE" | bash - 2>&1 | tee -a "$LOG_FILE"
             $PKG install -y nodejs 2>&1 | tee -a "$LOG_FILE"
             ;;
         pacman)
@@ -254,8 +254,8 @@ step 5 'Puertos'
 CONFLICTS=()
 for entry in "3000:Frontend Next.js" "4000:Backend Node" "8000:API Python"; do
     PORT="${entry%%:*}"; NAME="${entry##*:}"
-    if ss -tlnp 2>/dev/null | grep -q ":${PORT} "; then
-        PNAME=$(ss -tlnp 2>/dev/null | grep ":${PORT} " | grep -oP 'users:\(\("[^"]+' | head -1 | cut -d'"' -f2 || echo "desconocido")
+    if ss -tlnp 2>/dev/null | grep -qE ":${PORT}[[:space:]]"; then
+        PNAME=$(ss -tlnp 2>/dev/null | grep -E ":${PORT}[[:space:]]" | grep -oP 'users:\(\("[^"]+' | head -1 | cut -d'"' -f2 || echo "desconocido")
         CONFLICTS+=("  Puerto $PORT ($NAME): usado por '${PNAME}'")
         log "WARN" "Puerto $PORT ocupado por ${PNAME}"
     fi
@@ -326,14 +326,13 @@ nota "Ejecutando docker compose up -d..."
 nota "(La primera vez puede tardar varios minutos mientras se construyen las imágenes)"
 
 cd "$RAIZ"
-COMPOSE_OUTPUT=$(docker compose up -d --build 2>&1)
-COMPOSE_OK=$?
-while IFS= read -r line; do
-    [[ -n "$line" ]] && { printf '       %s\n' "$line"; log "INFO" "$line"; }
-done <<< "$COMPOSE_OUTPUT"
+docker compose up -d --build 2>&1 | tee -a "$LOG_FILE" | while IFS= read -r line; do
+    [[ -n "$line" ]] && printf '       %s\n' "$line"
+done
+COMPOSE_OK=${PIPESTATUS[0]}
 
 if [[ $COMPOSE_OK -ne 0 ]]; then
-    ERR=$(grep -i 'error\|failed' <<< "$COMPOSE_OUTPUT" | tail -5 | sed 's/^/  /')
+    ERR=$(grep -i 'error\|failed' "$LOG_FILE" | tail -5 | sed 's/^/  /')
     fail "docker compose up falló.\n${ERR}\n\n  Ejecuta manualmente para ver el error completo:\n    cd \"$RAIZ\"\n    docker compose up --build" 9
 fi
 ok "Contenedores levantados"
