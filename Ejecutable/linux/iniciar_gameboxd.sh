@@ -293,13 +293,28 @@ if ! systemctl is-active --quiet "$MYSQL_SVC" 2>/dev/null; then
     sleep 4
 fi
 
-# Verificar conectividad MySQL (unix socket, sin contraseña en instalación fresca)
+# Verificar conectividad MySQL — primero sin contraseña, luego pedir si falla
+MYSQL_PASS=""
+MYSQL_ARGS=(-u root)
 MYSQL_OK=false
+
 for i in {1..6}; do
-    mysql -u root -e "SELECT 1;" &>/dev/null 2>&1 && { MYSQL_OK=true; break; }
+    mysql "${MYSQL_ARGS[@]}" -e "SELECT 1;" &>/dev/null 2>&1 && { MYSQL_OK=true; break; }
     sleep 3
 done
-$MYSQL_OK || fail "MySQL no responde tras arrancar.\nRevisa el servicio con: sudo systemctl status $MYSQL_SVC" 7
+
+if ! $MYSQL_OK; then
+    printf '\n  >> MySQL requiere contraseña. Introduce la contraseña de root de MySQL: '
+    read -rs MYSQL_PASS
+    printf '\n'
+    MYSQL_ARGS=(-u root -p"${MYSQL_PASS}")
+    for i in {1..3}; do
+        mysql "${MYSQL_ARGS[@]}" -e "SELECT 1;" &>/dev/null 2>&1 && { MYSQL_OK=true; break; }
+        sleep 2
+    done
+fi
+
+$MYSQL_OK || fail "MySQL no responde. Verifica el servicio con: sudo systemctl status $MYSQL_SVC" 7
 ok "MySQL en ejecución"
 
 # ── Configurar acceso TCP a MySQL para contenedores Docker ────────────────────
@@ -309,7 +324,7 @@ ok "MySQL en ejecución"
 nota "Configurando MySQL para aceptar conexiones desde los contenedores..."
 
 # 1) Crear usuario root@'%' sin contraseña con permisos totales
-mysql -u root >> "$LOG_FILE" 2>&1 <<EOF
+mysql "${MYSQL_ARGS[@]}" >> "$LOG_FILE" 2>&1 <<EOF
 CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
@@ -336,7 +351,7 @@ if [[ -n "$MYSQL_CNF" ]]; then
     sleep 4
     # Esperar a que MySQL vuelva a responder tras el restart
     for i in {1..6}; do
-        mysql -u root -e "SELECT 1;" &>/dev/null && break
+        mysql "${MYSQL_ARGS[@]}" -e "SELECT 1;" &>/dev/null && break
         sleep 2
     done
     ok "MySQL configurado para acceso TCP ($MYSQL_CNF)"
@@ -360,7 +375,7 @@ systemctl is-active --quiet "$APACHE_SVC" 2>/dev/null \
 step 7 'Base de datos'
 
 nota "Importando esquema SQL..."
-if mysql -u root < "$RAIZ/sql.sql" 2>>"$LOG_FILE"; then
+if mysql "${MYSQL_ARGS[@]}" < "$RAIZ/sql.sql" 2>>"$LOG_FILE"; then
     ok "Base de datos importada"
 else
     fail "Error al importar la base de datos. Revisa el log para ver el error exacto." 8
