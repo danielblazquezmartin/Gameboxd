@@ -188,8 +188,10 @@ if ($wslOk) {
     $batPath = Join-Path $PSScriptRoot 'iniciar_gameboxd.bat'
     SetRunOnce $batPath
     Write-Host ""
-    Write-Host "  WSL2 instalado. El equipo se reiniciara en 15 segundos." -ForegroundColor Yellow
-    Write-Host "  El script continuara automaticamente al iniciar sesion." -ForegroundColor Yellow
+    Write-Host "  Reinicio 1/2: WSL2 requiere reiniciar el equipo." -ForegroundColor Yellow
+    Write-Host "  El equipo se reiniciara en 15 segundos." -ForegroundColor Yellow
+    Write-Host "  NORMAL: puede haber un segundo reinicio tras instalar Docker." -ForegroundColor Yellow
+    Write-Host "  El script continuara automaticamente al iniciar sesion cada vez." -ForegroundColor Yellow
     Log "Reiniciando para WSL2."
     Start-Sleep 15
     Restart-Computer -Force
@@ -295,8 +297,9 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
         SetRunOnce (Join-Path $PSScriptRoot 'iniciar_gameboxd.bat')
         Write-Host ""
-        Write-Host "  Docker instalado. Reiniciando el equipo en 10 segundos." -ForegroundColor Yellow
-        Write-Host "  El script continuara automaticamente al iniciar sesion." -ForegroundColor Yellow
+        Write-Host "  Reinicio 2/2: Docker Desktop requiere reiniciar el equipo." -ForegroundColor Yellow
+        Write-Host "  El equipo se reiniciara en 10 segundos." -ForegroundColor Yellow
+        Write-Host "  Este es el ULTIMO reinicio. El despliegue continuara solo." -ForegroundColor Yellow
         Log "Reiniciando para Docker."
         Start-Sleep 10
         Restart-Computer -Force
