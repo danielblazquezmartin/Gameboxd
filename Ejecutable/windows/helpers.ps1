@@ -183,19 +183,62 @@ if (-not $wslOk) {
 if ($wslOk) {
     OK "WSL2 disponible"
 } else {
-    Nota "Instalando WSL2 (puede requerir reinicio)..."
-    wsl --install --no-distribution 2>&1 | ForEach-Object { Log $_ }
-    $batPath = Join-Path $PSScriptRoot 'iniciar_gameboxd.bat'
-    SetRunOnce $batPath
-    Write-Host ""
-    Write-Host "  Reinicio 1/2: WSL2 requiere reiniciar el equipo." -ForegroundColor Yellow
-    Write-Host "  El equipo se reiniciara en 15 segundos." -ForegroundColor Yellow
-    Write-Host "  NORMAL: puede haber un segundo reinicio tras instalar Docker." -ForegroundColor Yellow
-    Write-Host "  El script continuara automaticamente al iniciar sesion cada vez." -ForegroundColor Yellow
-    Log "Reiniciando para WSL2."
-    Start-Sleep 15
-    Restart-Computer -Force
-    exit 0
+    Nota "WSL2 no detectado. Habilitando via DISM (metodo offline, sin Microsoft Store)..."
+
+    $wslFeature = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -ErrorAction SilentlyContinue
+    $vmFeature  = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform          -ErrorAction SilentlyContinue
+
+    $needsReboot = $false
+
+    if ($wslFeature -and $wslFeature.State -ne 'Enabled') {
+        Nota "Habilitando Microsoft-Windows-Subsystem-Linux..."
+        $r = dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart 2>&1
+        $r | ForEach-Object { Log $_ }
+        if ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq 3010) { $needsReboot = $true }
+    } else { Log "WSL feature: ya habilitado o no disponible en esta edicion" }
+
+    if ($vmFeature -and $vmFeature.State -ne 'Enabled') {
+        Nota "Habilitando VirtualMachinePlatform..."
+        $r = dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart 2>&1
+        $r | ForEach-Object { Log $_ }
+        if ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq 3010) { $needsReboot = $true }
+    } else { Log "VirtualMachinePlatform: ya habilitado o no disponible en esta edicion" }
+
+    if ($needsReboot) {
+        $batPath = Join-Path $PSScriptRoot 'iniciar_gameboxd.bat'
+        SetRunOnce $batPath
+        Write-Host ""
+        Write-Host "  Reinicio 1/2: WSL2 requiere reiniciar el equipo." -ForegroundColor Yellow
+        Write-Host "  El equipo se reiniciara en 15 segundos." -ForegroundColor Yellow
+        Write-Host "  NORMAL: puede haber un segundo reinicio tras instalar Docker." -ForegroundColor Yellow
+        Write-Host "  El script continuara automaticamente al iniciar sesion cada vez." -ForegroundColor Yellow
+        Log "Reiniciando para WSL2 (DISM)."
+        Start-Sleep 15
+        Restart-Computer -Force
+        exit 0
+    }
+
+    # Features ya habilitados (tras reinicio DISM o edicion sin soporte Store):
+    # instalar el kernel WSL2 directamente sin Microsoft Store.
+    Nota "Descargando kernel WSL2 directamente (sin Store)..."
+    if (-not $inet) { Fail "Sin internet: descarga el kernel WSL2 manualmente desde https://aka.ms/wsl2kernel e instala el MSI." 2 }
+    $kernelUrl  = 'https://wslstorestorage.blob.core.windows.net/wslblob/wsl_update_x64.msi'
+    $kernelPath = Join-Path $env:TEMP 'wsl_update_x64.msi'
+    try {
+        Invoke-WebRequest $kernelUrl -OutFile $kernelPath -UseBasicParsing -TimeoutSec 90
+        Start-Process msiexec.exe -Wait -ArgumentList "/i `"$kernelPath`" /quiet /norestart"
+        Remove-Item $kernelPath -Force -ErrorAction SilentlyContinue
+        wsl --set-default-version 2 2>&1 | Out-Null
+        Log "Kernel WSL2 instalado."
+    } catch {
+        Log "Error instalando kernel WSL2: $_" 'WARN'
+        Fail "No se pudo instalar el kernel WSL2. Descargalo manualmente desde https://aka.ms/wsl2kernel e instala el MSI, luego vuelve a ejecutar." 2
+    }
+
+    # Verificar de nuevo
+    try { wsl --version 2>&1 | Out-Null; if ($LASTEXITCODE -eq 0) { $wslOk = $true } } catch {}
+    if ($wslOk) { OK "WSL2 instalado correctamente" }
+    else        { Alrt "WSL2 instalado pero aun no responde. Si el error persiste, reinicia el equipo manualmente y vuelve a ejecutar." }
 }
 
 # ════════════════════════════════════════════════════════════════════════════════
